@@ -337,14 +337,14 @@ fn portability_workflow_carries_the_fleet_credential_hygiene() {
 #[test]
 fn ci_gate_parser_skips_a_step_disabled_with_if_false() {
     let ci_text = read(".github/workflows/ci.yml");
-    let gate_step = "      - name: Run the local gate\n        run: cargo test";
+    // Mechanical consequence of renaming the cargo test step from "Run the local gate"
+    // to "Run the tests" in .github/workflows/ci.yml.
+    let gate_step = "      - name: Run the tests\n        run: cargo test";
     assert!(ci_text.contains(gate_step));
     for flag in ["false", "\"false\"", "${{ false }}", "${{false}}"] {
         let disabled = ci_text.replace(
             gate_step,
-            &format!(
-                "      - name: Run the local gate\n        if: {flag}\n        run: cargo test"
-            ),
+            &format!("      - name: Run the tests\n        if: {flag}\n        run: cargo test"),
         );
         let commands = run_commands(&disabled);
         assert!(!commands.iter().any(|c| c == GATE_COMMAND));
@@ -868,7 +868,9 @@ fn pc37_release_packaging_metadata_and_version_parity() {
         "readme = \"README.md\"",
         "repository = \"https://github.com/david-engelmann/portcullis\"",
         "homepage = \"https://github.com/david-engelmann/portcullis\"",
-        "documentation = \"https://docs.rs/portcullis\"",
+        // Recorded correction: bare portcullis on crates.io belongs to another project,
+        // so Cargo.toml points documentation at this repository's README.
+        "documentation = \"https://github.com/david-engelmann/portcullis#readme\"",
         "keywords = [",
         "categories = [",
         "\".github/**\"",

@@ -3955,6 +3955,22 @@ fn pc35_provider_detection_and_wire_model_mapping() {
             "cloudflare_endpoint must reject ({bad_acct:?}, {bad_model:?})"
         );
     }
+    let acct_128 = "a".repeat(128);
+    assert_eq!(
+        cloudflare_endpoint(&acct_128, "clef").unwrap(),
+        format!(
+            "https://api.cloudflare.com/client/v4/accounts/{acct_128}/ai/run/@cf/cloudflare/clef"
+        )
+    );
+    let acct_129 = "a".repeat(129);
+    assert_eq!(
+        cloudflare_endpoint(&acct_129, "clef").unwrap_err().0,
+        "the Cloudflare account identifier is empty, stands over 128 bytes, or contains invalid characters"
+    );
+    assert_eq!(
+        cloudflare_endpoint("acct-0001", "cloudflare/").unwrap_err().0,
+        "the Cloudflare model route is empty, begins or ends with a slash, or carries an empty, dot, or disallowed segment"
+    );
 }
 
 #[test]
@@ -3999,6 +4015,11 @@ fn pc35_five_provider_request_and_reply_round_trips() {
             "prefix-only model {prefix_only} must refuse"
         );
     }
+    let (_, trailing_slash_req) = build_canonical_req("jev-1.14.0/");
+    assert_eq!(
+        format_provider_request(&trailing_slash_req, None).unwrap_err().0,
+        "the model identifier resolves to a provider model name that is empty or begins or ends with a slash"
+    );
 
     // 1. TypeSafe (jev-1.14.0) request + verdict, abstention, silence, malformed (including 1e500 overflow)
     let (ts_policy, ts_req) = build_canonical_req("jev-1.14.0");
@@ -4540,6 +4561,22 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
             .unwrap();
         assert!(!http_out.status.success(), "bad url {bad_url} must fail");
     }
+    let non_ascii_out = std::process::Command::new(py)
+        .arg(&script)
+        .arg("--dry-run")
+        .arg("--input")
+        .arg(&req_file)
+        .arg("--api-url")
+        .arg("https://example.com/v1/d\u{00e9}cisions")
+        .output()
+        .unwrap();
+    assert!(!non_ascii_out.status.success());
+    assert!(
+        String::from_utf8_lossy(&non_ascii_out.stderr)
+            .contains("endpoint URL contains whitespace, control, or non-ASCII characters"),
+        "unexpected stderr: {}",
+        String::from_utf8_lossy(&non_ascii_out.stderr)
+    );
 
     // Explicit HTTPS --api-url on Cloudflare succeeds without CLOUDFLARE_ACCOUNT_ID.
     let cf_override = std::process::Command::new(py)
