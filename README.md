@@ -189,7 +189,7 @@ A sample of two returns the one ranked record that stands in the log.
 
 ### The Python binding
 
-The binding wraps the same library for Python callers. It exposes check and read_log and audit_log, and a refusal raises a subclass of PortcullisError carrying the same words the command line prints. Build it with maturin from a virtual environment at the repo root.
+The binding wraps the same library for Python callers. It exposes check and read_log and audit_log, and the provider codec functions detect_provider and format_provider_request and normalize_provider_reply and the model constants DEFAULT_JUDGE_MODEL and JUDGE_MODELS of obligation PC-35, and a refusal raises a subclass of PortcullisError carrying the same words the command line prints. Build it with maturin from a virtual environment at the repo root.
 
 ```
 python3 -m venv .venv

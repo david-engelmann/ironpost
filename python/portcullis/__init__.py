@@ -2,7 +2,11 @@
 
 Importing the package loads the native module and re-exports
 its whole surface under the package name. The functions are
-check and read_log and audit_log. The function check takes a policy
+check and read_log and audit_log, and the provider codec
+functions detect_provider and format_provider_request and
+normalize_provider_reply, and the package also carries the
+model constants DEFAULT_JUDGE_MODEL and JUDGE_MODELS of
+obligation PC-35. The function check takes a policy
 document and a call document as Python values, an audit log
 path, and the instant of the decision as ISO 8601 text, and
 it returns the decision as a plain dictionary in the

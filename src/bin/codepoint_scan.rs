@@ -12,7 +12,8 @@
 //! run over a tree the local gate has already built in. The scan
 //! root defaults to the current directory, where the setup scanner
 //! defaulted to the root of the repo it shipped in, and the gate
-//! names the root explicitly either way. The scanner takes at
+//! runs the scan from the root of the tree it gates and names no
+//! root. The scanner takes at
 //! most one argument, the root, and an argument standing after
 //! the root is a scan error at exit 2, answered before any
 //! scanning. A scan root that does not

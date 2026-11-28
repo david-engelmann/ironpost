@@ -23,7 +23,7 @@ jobs:
         with:
           toolchain: "1.91.1"
           components: rustfmt, clippy
-      - name: Run the local gate on macOS
+      - name: Run the tests on macOS
         run: cargo test
       - name: Run the codepoint scan on macOS
         run: cargo run --bin codepoint_scan
@@ -55,7 +55,7 @@ jobs:
         with:
           toolchain: "1.91.1"
           components: rustfmt, clippy
-      - name: Run the local gate on Windows
+      - name: Run the tests on Windows
         run: cargo test
       - name: Run the codepoint scan on Windows
         run: cargo run --bin codepoint_scan
