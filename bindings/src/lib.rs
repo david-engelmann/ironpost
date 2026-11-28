@@ -1,6 +1,13 @@
 //! The thin Python binding over the portcullis crate.
 //!
-//! The binding carries three operations and no logic of its own.
+//! The binding carries three operations, the three provider
+//! codec functions and two model constants of obligation PC-35,
+//! and no logic of its own. The functions `detect_provider` and
+//! `format_provider_request` and `normalize_provider_reply` and
+//! the constants `DEFAULT_JUDGE_MODEL` and `JUDGE_MODELS` are
+//! the crate's provider codec surface under the same names,
+//! translating referral requests and provider replies between
+//! the canonical forms and the five provider wire dialects.
 //! The function `check` takes a policy document and a call
 //! document as ordinary Python values, converts each one into
 //! the library's document model, and hands both to the library
@@ -69,6 +76,7 @@
 //! command line tool prints for it. The evaluation order is
 //! the security property and lives only in the library.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use portcullis_core::{
@@ -76,7 +84,7 @@ use portcullis_core::{
     JudgeTransport, LogReadError, Policy, TransportError, Value, DEFAULT_JUDGE_MODEL, JUDGE_MODELS,
 };
 use pyo3::create_exception;
-use pyo3::exceptions::{PyException, PyTypeError};
+use pyo3::exceptions::{PyException, PyKeyboardInterrupt, PySystemExit, PyTypeError};
 use pyo3::prelude::*;
 use pyo3::types::{IntoPyDict, PyBool, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
 
@@ -453,11 +461,15 @@ fn dict_to_py(py: Python<'_>, value: &Value) -> PyResult<Py<PyDict>> {
 ///
 /// The callable receives the request document as one plain
 /// dictionary and answers with the reply body as text. A
-/// callable that raises, or that answers with a value that is
-/// not text, is a transport failure, and the library records
-/// the referral under the transport class.
+/// callable that raises an ordinary exception, or that answers
+/// with a value that is not text, is a transport failure, and
+/// the library records the referral under the transport class.
+/// A callable that raises `KeyboardInterrupt` or `SystemExit`
+/// has that exception raised out of `check` with no decision
+/// recorded.
 struct PyJudgeTransport {
     callable: Py<PyAny>,
+    pending_interrupt: RefCell<Option<PyErr>>,
 }
 
 impl JudgeTransport for PyJudgeTransport {
@@ -466,11 +478,14 @@ impl JudgeTransport for PyJudgeTransport {
             let argument = value_to_py(py, request).map_err(|_| {
                 TransportError("the request document could not cross to the transport".to_string())
             })?;
-            let result = self
-                .callable
-                .bind(py)
-                .call1((argument,))
-                .map_err(|_| TransportError("the transport callable raised".to_string()))?;
+            let result = self.callable.bind(py).call1((argument,)).map_err(|err| {
+                if err.is_instance_of::<PyKeyboardInterrupt>(py)
+                    || err.is_instance_of::<PySystemExit>(py)
+                {
+                    *self.pending_interrupt.borrow_mut() = Some(err);
+                }
+                TransportError("the transport callable raised".to_string())
+            })?;
             result.extract::<String>().map_err(|_| {
                 TransportError(
                     "the transport callable returned a value that is not text".to_string(),
@@ -545,7 +560,10 @@ fn check(
     let at_text = at.to_string();
     if let Some(callable) = transport {
         let (policy, detail) = resolve_policy(&policy_document, &policy_detail);
-        let wrapper = PyJudgeTransport { callable };
+        let wrapper = PyJudgeTransport {
+            callable,
+            pending_interrupt: RefCell::new(None),
+        };
         let decision = evaluate_with_transport(
             policy.as_ref(),
             detail.as_deref(),
@@ -553,6 +571,9 @@ fn check(
             &at_text,
             Some(&wrapper),
         );
+        if let Some(interrupt) = wrapper.pending_interrupt.into_inner() {
+            return Err(interrupt);
+        }
         // The consultation holds the GIL, because the callable
         // is Python. The append after it need not, and it runs
         // detached exactly as the append on the landed path

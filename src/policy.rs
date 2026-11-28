@@ -522,5 +522,3 @@ pub fn load_policy(document: &Value) -> Result<Policy, PolicyError> {
         judgment,
     })
 }
-
-// --- matching and evaluation --------------------------------------------------

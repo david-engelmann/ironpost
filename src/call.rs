@@ -388,5 +388,3 @@ pub fn is_interpreter_call(call: &Value) -> bool {
     let basename = first.rsplit('/').next().unwrap_or(first);
     INTERPRETERS.contains(&basename)
 }
-
-// --- policy loading ---------------------------------------------------------

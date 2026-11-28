@@ -157,5 +157,3 @@ pub fn call_digest(document: &Value) -> String {
     let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
     format!("sha256:{hex}")
 }
-
-// --- shared validation helpers --------------------------------------------

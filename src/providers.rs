@@ -88,6 +88,12 @@ pub fn detect_provider(model: &str) -> DecisionProvider {
     }
 }
 
+const CLOUDFLARE_MODEL_NAMES: [(&str, &str); 3] = [
+    ("@cf/cloudflare/clef", "clef"),
+    ("@cf/cloudflare/clef-flash", "clef-flash"),
+    ("@cf/cloudflare/clef-omni", "clef-omni"),
+];
+
 /// Resolve the JSON body model identifier sent inside a provider request payload.
 pub fn wire_model_name(provider: DecisionProvider, model: &str) -> String {
     match provider {
@@ -106,12 +112,10 @@ pub fn wire_model_name(provider: DecisionProvider, model: &str) -> String {
             .to_string(),
         DecisionProvider::Cloudflare => {
             let stripped = model.strip_prefix("cloudflare/").unwrap_or(model);
-            match stripped {
-                "@cf/cloudflare/clef" => "clef".to_string(),
-                "@cf/cloudflare/clef-flash" => "clef-flash".to_string(),
-                "@cf/cloudflare/clef-omni" => "clef-omni".to_string(),
-                other => other.to_string(),
-            }
+            CLOUDFLARE_MODEL_NAMES
+                .iter()
+                .find(|&&(route, _)| route == stripped)
+                .map_or_else(|| stripped.to_string(), |&(_, wire)| wire.to_string())
         }
     }
 }
@@ -119,12 +123,10 @@ pub fn wire_model_name(provider: DecisionProvider, model: &str) -> String {
 /// Resolve the Cloudflare Workers AI URL route identifier for a model name.
 pub fn cloudflare_route_model(model: &str) -> String {
     let stripped = model.strip_prefix("cloudflare/").unwrap_or(model);
-    match stripped {
-        "clef" => "@cf/cloudflare/clef".to_string(),
-        "clef-flash" => "@cf/cloudflare/clef-flash".to_string(),
-        "clef-omni" => "@cf/cloudflare/clef-omni".to_string(),
-        other => other.to_string(),
-    }
+    CLOUDFLARE_MODEL_NAMES
+        .iter()
+        .find(|&&(_, wire)| wire == stripped)
+        .map_or_else(|| stripped.to_string(), |&(route, _)| route.to_string())
 }
 
 fn valid_cloudflare_account_id(account_id: &str) -> bool {
@@ -157,7 +159,7 @@ fn valid_cloudflare_route(route: &str) -> bool {
 pub fn cloudflare_endpoint(account_id: &str, model: &str) -> Result<String, CallerError> {
     if !valid_cloudflare_account_id(account_id) {
         return Err(CallerError(
-            "the Cloudflare account identifier contains invalid characters or is empty".to_string(),
+            "the Cloudflare account identifier is empty, stands over 128 bytes, or contains invalid characters".to_string(),
         ));
     }
     if !is_valid_model_name(model) {
@@ -168,7 +170,7 @@ pub fn cloudflare_endpoint(account_id: &str, model: &str) -> Result<String, Call
     let route = cloudflare_route_model(model);
     if !valid_cloudflare_route(&route) {
         return Err(CallerError(
-            "the Cloudflare model route contains disallowed path or query characters".to_string(),
+            "the Cloudflare model route is empty, begins or ends with a slash, or carries an empty, dot, or disallowed segment".to_string(),
         ));
     }
     Ok(format!(
@@ -257,7 +259,7 @@ pub fn format_provider_request(
     let wire_model = wire_model_name(resolved, model);
     if wire_model.is_empty() || wire_model.starts_with('/') || wire_model.ends_with('/') {
         return Err(CallerError(
-            "the model identifier resolves to an empty provider model name".to_string(),
+            "the model identifier resolves to a provider model name that is empty or begins or ends with a slash".to_string(),
         ));
     }
 

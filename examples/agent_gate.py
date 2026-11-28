@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--portcullis-bin",
         default=None,
-        help="Path to the portcullis binary (defaults to CARGO_BIN_EXE_portcullis, target/debug, or PATH)",
+        help="Path to the portcullis binary (defaults to CARGO_BIN_EXE_portcullis, target/debug or target/release, or PATH)",
     )
     ns = parser.parse_args(argv)
     portcullis_bin = resolve_portcullis_bin(ns.portcullis_bin)

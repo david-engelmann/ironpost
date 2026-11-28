@@ -677,6 +677,26 @@ def test_a_failing_callable_lands_on_the_transport_fallback(tmp_path):
         assert portcullis.read_log(log) == [decision]
 
 
+def test_a_callable_raising_process_control_interrupt_propagates_without_appending(tmp_path):
+    def interrupting(request):
+        raise KeyboardInterrupt("operator interrupted consultation")
+
+    def exiting(request):
+        raise SystemExit(7)
+
+    call = {"format": "portcullis-call/1", "kind": "shell", "argv": ["ls"]}
+    int_log = tmp_path / "interrupted.jsonl"
+    with pytest.raises(KeyboardInterrupt):
+        portcullis.check(judge_policy(), call, int_log, AT, transport=interrupting)
+    assert not int_log.exists()
+
+    exit_log = tmp_path / "exited.jsonl"
+    with pytest.raises(SystemExit) as exc_info:
+        portcullis.check(judge_policy(), call, exit_log, AT, transport=exiting)
+    assert exc_info.value.code == 7
+    assert not exit_log.exists()
+
+
 def scored_reply(wire_score):
     return json.dumps(
         {
