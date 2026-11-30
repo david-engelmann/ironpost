@@ -9,16 +9,24 @@ use crate::reader::parse_usize_saturated;
 /// the canonical writer sorts the keys when it writes.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
+    /// The JSON null.
     Null,
+    /// A JSON boolean.
     Bool(bool),
+    /// A JSON integer, held as its canonical decimal text.
     Int(String),
+    /// A JSON number with a fraction or an exponent.
     Float(f64),
+    /// A JSON string.
     Str(String),
+    /// A JSON array.
     Array(Vec<Value>),
+    /// A JSON object, its entries in document order.
     Object(Vec<(String, Value)>),
 }
 
 impl Value {
+    /// Build an object from key and value pairs, in the order given.
     pub fn obj(pairs: Vec<(&str, Value)>) -> Value {
         Value::Object(
             pairs
@@ -28,14 +36,17 @@ impl Value {
         )
     }
 
+    /// Build a string value.
     pub fn text(value: &str) -> Value {
         Value::Str(value.to_string())
     }
 
+    /// Build an integer value.
     pub fn int(value: i64) -> Value {
         Value::Int(value.to_string())
     }
 
+    /// The value under a key, when this is an object that holds the key.
     pub fn get(&self, key: &str) -> Option<&Value> {
         match self {
             Value::Object(pairs) => pairs.iter().find(|(k, _)| k == key).map(|(_, v)| v),
@@ -43,6 +54,7 @@ impl Value {
         }
     }
 
+    /// The entries, when this is an object.
     pub fn as_object(&self) -> Option<&Vec<(String, Value)>> {
         match self {
             Value::Object(pairs) => Some(pairs),
@@ -50,6 +62,7 @@ impl Value {
         }
     }
 
+    /// The text, when this is a string.
     pub fn as_str(&self) -> Option<&str> {
         match self {
             Value::Str(text) => Some(text),
@@ -57,6 +70,7 @@ impl Value {
         }
     }
 
+    /// The items, when this is an array.
     pub fn as_array(&self) -> Option<&Vec<Value>> {
         match self {
             Value::Array(items) => Some(items),

@@ -15,6 +15,53 @@ Portcullis is one local binary backed by a Rust library, with a thin Python bind
 exit 1
 ```
 
+## Run it
+
+From a fresh clone, the bundled example loads the coding agent policy template in [examples/policies](examples/policies) and checks four calls against it. A workspace read is allowed, an output write is rewritten into a staging path, a move into /etc is denied, and a shell call the rules leave open is referred to a decision model over an offline recorded transport. Every decision lands in a temporary audit log, which the example then reads and samples before it removes the directory. It needs a Rust toolchain and no network or model access.
+
+```
+git clone https://github.com/david-engelmann/ironpost.git
+cd ironpost
+cargo run -q --example quickstart
+```
+
+```
+1. workspace read -> allow
+2. output write -> rewrite (/work/staging/out.txt)
+3. move into /etc -> deny (deny-move-into-etc)
+4. shell cargo test -> model allow (jev-1.14.0)
+5. audit log verified (4 entries, 1 risk-ranked sample)
+```
+
+The output is the same on every run.
+
+## Scope and boundaries
+
+| portcullis does | portcullis does not |
+| --- | --- |
+| Decide allow, deny, or rewrite for one shell, file, or network call record against one policy | Execute the call, or any call |
+| Apply rules in the fixed evaluation order the contract states, then the policy default | Wire itself into an agent harness, which presents each call and acts on each decision |
+| Refer a call a judge rule leaves open to a decision model, with a confidence bar and a fallback | Bundle model access, so a referring policy needs a judge program or a transport from the operator |
+| Append every decision it delivers to an audit log and sample that log by risk | Hold or release credentials, which is the deadbolt question |
+| Offer the same operations through a thin Python binding | Sandbox the process that runs an allowed call |
+
+## Related repos
+
+Portcullis depends on none of these. The [Optional composition](#optional-composition) section shows how a host can combine them.
+
+- [nightlatch](https://github.com/david-engelmann/nightlatch), the deadbolt secrets broker, releases a scoped short lived credential to a call portcullis has allowed.
+- [arvin](https://github.com/david-engelmann/arvin) keeps an agent run on a staged cutoff, and a harness can read its stage before each check.
+- [mayflybox](https://github.com/david-engelmann/mayflybox), the mayfly sandbox, runs an allowed command in a disposable directory with a scrubbed environment.
+- [hookdoctor](https://github.com/david-engelmann/hookdoctor) reports which hooks in an agent harness fire, stay silent, or fire without effect, so a guard wired in as a hook can be checked.
+
+## Docs
+
+- [docs/GUIDE.md](docs/GUIDE.md), the operator and policy authoring guide.
+- [CONTRACT.md](CONTRACT.md), the obligations the gate, the referral, and the sampling audit meet.
+- [EXHIBIT.md](EXHIBIT.md), the doctrine wording every referral request is built from.
+- [examples/](examples), the Rust quickstart, the Python agent gate, the live decision judge, and the policy template.
+- [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).
+
 ## Install
 
 Install the CLI from the `v0.2.0` git tag with Cargo, download prebuilt Linux, macOS, and Windows binary archives or `cp39-abi3` Python wheels from [the v0.2.0 GitHub Release](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.0), or install the Python binding from the `v0.2.0` git tag with `pip`. Pass `--bin portcullis` with Cargo so only the `portcullis` binary is installed into `~/.cargo/bin`.

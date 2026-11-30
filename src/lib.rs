@@ -40,10 +40,15 @@ pub mod transport;
 pub mod value;
 pub mod writer;
 
+/// The format tag every call record carries.
 pub const CALL_FORMAT: &str = "portcullis-call/1";
+/// The format tag every policy document carries.
 pub const POLICY_FORMAT: &str = "portcullis-policy/1";
+/// The format tag of a decision the rules or the default settle.
 pub const DECISION_FORMAT: &str = "portcullis-decision/1";
+/// The format tag of a decision a referral to a decision model settles.
 pub const DECISION_FORMAT_2: &str = "portcullis-decision/2";
+/// The format tag of the sampling audit record.
 pub const AUDIT_FORMAT: &str = "portcullis-audit/1";
 
 /// The default System One decision model when a policy judgment block omits model under PC-35.
