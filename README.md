@@ -17,7 +17,7 @@ exit 1
 
 ## Run it
 
-From a fresh clone, the bundled example loads the coding agent policy template in [examples/policies](examples/policies) and checks four calls against it. A workspace read is allowed, an output write is rewritten into a staging path, a move into /etc is denied, and a shell call the rules leave open is referred to a decision model over an offline recorded transport. Every decision lands in a temporary audit log, which the example then reads and samples before it removes the directory. It needs a Rust toolchain and no network or model access.
+From a fresh clone, the bundled example loads the coding agent policy template in [examples/policies](examples/policies) and checks four calls against it. A workspace read is allowed, an output write is rewritten into a staging path, a move into /etc is denied, and a shell call the rules leave open is referred to a decision model over an offline recorded transport. Every decision lands in a temporary audit log, which the example then reads and samples before it removes the directory. It needs a Rust toolchain, and the first build fetches the crate dependencies. It needs no model access, because the referral answers from a recorded reply.
 
 ```
 git clone https://github.com/david-engelmann/ironpost.git
