@@ -70,4 +70,4 @@ __all__ = [
     "read_log",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"

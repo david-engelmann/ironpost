@@ -2,6 +2,12 @@
 
 All notable changes to portcullis are recorded in this file.
 
+## 0.2.1 on 2026-12-02
+
+- README Status sentence brought to the full contract range, stating obligations `PC-1` through `PC-39` including the operator guide and visual asset obligations landed after the 0.2.0 sentence was written, under `PC-38` and `PC-39`.
+- Queued perfection findings drained across the setup, reader, and binding surfaces, with the workflow and scanner parity pins extended over the release and portability seats they name.
+- Version parity restated at `0.2.1` across the Cargo manifests, the Python package, and the release seats, with a contract patch note recording that the `PC-37` figures stand superseded at the new version while the parity rule stands unchanged.
+
 ## 0.2.0 on 2026-11-26
 
 - Default decision model advanced to `jev-1.14.0` with optional `judgment.model` defaulting in `portcullis-policy/1` while keeping all 258 recorded `jev-1.13.0` judgment fixtures untouched under `PC-35`.

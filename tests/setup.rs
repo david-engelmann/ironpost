@@ -1167,10 +1167,10 @@ fn checkout_steps_all_disable_credentials(workflow_text: &str) -> usize {
 
 #[test]
 fn pc37_release_packaging_metadata_and_version_parity() {
-    assert_eq!(env!("CARGO_PKG_VERSION"), "0.2.0");
+    assert_eq!(env!("CARGO_PKG_VERSION"), "0.2.1");
     let cargo_toml = read("Cargo.toml");
     for required in [
-        "version = \"0.2.0\"",
+        "version = \"0.2.1\"",
         "rust-version = \"1.91\"",
         "default-run = \"portcullis\"",
         "readme = \"README.md\"",
@@ -1190,17 +1190,17 @@ fn pc37_release_packaging_metadata_and_version_parity() {
         assert!(cargo_toml.contains(required), "missing {required}");
     }
     let bind_cargo = read("bindings/Cargo.toml");
-    assert!(bind_cargo.contains("version = \"0.2.0\""));
+    assert!(bind_cargo.contains("version = \"0.2.1\""));
     assert!(bind_cargo.contains("publish = false"));
     assert!(!root().join("bindings/pyproject.toml").exists());
     let pyproject = read("pyproject.toml");
-    assert!(pyproject.contains("version = \"0.2.0\""));
+    assert!(pyproject.contains("version = \"0.2.1\""));
     assert!(pyproject.contains("readme = \"README.md\""));
     assert!(pyproject.contains("manifest-path = \"bindings/Cargo.toml\""));
     assert!(pyproject.contains("python-source = \"python\""));
     assert!(pyproject.contains("[project.urls]"));
     let init_py = read("python/portcullis/__init__.py");
-    assert!(init_py.contains("__version__ = \"0.2.0\""));
+    assert!(init_py.contains("__version__ = \"0.2.1\""));
     assert!(init_py.contains("\"__version__\""));
     assert!(root().join("python/portcullis/py.typed").is_file());
     assert!(root().join("python/portcullis/__init__.pyi").is_file());
@@ -1212,10 +1212,11 @@ fn pc37_release_packaging_metadata_and_version_parity() {
     assert_eq!(ver_out.status.code(), Some(0));
     assert_eq!(
         String::from_utf8_lossy(&ver_out.stdout),
-        "portcullis 0.2.0\n"
+        "portcullis 0.2.1\n"
     );
 
     let changelog = read("CHANGELOG.md");
+    assert!(changelog.contains("## 0.2.1"));
     assert!(changelog.contains("## 0.2.0"));
     assert!(changelog.contains("## 0.1.0"));
     let security = read("SECURITY.md");

@@ -6,7 +6,7 @@ A local tool-call firewall that sits between an agent and your machine, allowing
 
 Portcullis is one local binary backed by a Rust library, with a thin Python binding over the same library. A harness or a person hands it a policy and one structured call record. It answers with one decision record, appends that record to an audit log, and executes nothing itself.
 
-[![CI](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml) [![Release v0.2.0](https://img.shields.io/github/v/release/david-engelmann/portcullis)](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.0) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml) [![Release v0.2.1](https://img.shields.io/github/v/release/david-engelmann/portcullis)](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.1) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Install](#install) | [Quickstart](#quickstart) | [Architecture](#architecture) | [Usage](#usage) | [Guides and examples](#guides-and-examples) | [Operator Guide](docs/GUIDE.md) | [Contributing](CONTRIBUTING.md) | [Contract](CONTRACT.md)
 
@@ -17,11 +17,11 @@ exit 1
 
 ## Install
 
-Install the CLI from the `v0.2.0` git tag with Cargo, download prebuilt Linux, macOS, and Windows binary archives or `cp39-abi3` Python wheels from [the v0.2.0 GitHub Release](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.0), or install the Python binding from the `v0.2.0` git tag with `pip`. Pass `--bin portcullis` with Cargo so only the `portcullis` binary is installed into `~/.cargo/bin`.
+Install the CLI from the `v0.2.1` git tag with Cargo, download prebuilt Linux, macOS, and Windows binary archives or `cp39-abi3` Python wheels from [the v0.2.1 GitHub Release](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.1), or install the Python binding from the `v0.2.1` git tag with `pip`. Pass `--bin portcullis` with Cargo so only the `portcullis` binary is installed into `~/.cargo/bin`.
 
 ```
-cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.0 --bin portcullis
-pip install "git+https://github.com/david-engelmann/portcullis.git@v0.2.0"
+cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.1 --bin portcullis
+pip install "git+https://github.com/david-engelmann/portcullis.git@v0.2.1"
 ```
 
 From a local checkout, install the binary with Cargo.
