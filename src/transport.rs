@@ -25,6 +25,7 @@ impl std::error::Error for TransportError {}
 /// text. Every classification of that text happens in this
 /// library, never in a transport.
 pub trait JudgeTransport {
+    /// Send the request document and return the reply body as text.
     fn consult(&self, request: &Value) -> Result<String, TransportError>;
 }
 
@@ -39,6 +40,7 @@ pub struct FixtureTransport {
 }
 
 impl FixtureTransport {
+    /// Build a fixture transport from pairs of request digest and reply body.
     pub fn new(replies: Vec<(String, String)>) -> FixtureTransport {
         FixtureTransport {
             replies: replies.into_iter().collect(),
@@ -46,6 +48,7 @@ impl FixtureTransport {
         }
     }
 
+    /// The number of consultations made so far.
     pub fn consulted(&self) -> usize {
         self.consulted.get()
     }
@@ -76,6 +79,7 @@ pub struct SubprocessTransport {
 }
 
 impl SubprocessTransport {
+    /// Build a transport that runs the named judge command.
     pub fn new(command: &str) -> SubprocessTransport {
         SubprocessTransport {
             command: command.to_string(),

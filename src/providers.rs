@@ -17,10 +17,15 @@ use crate::{DEFAULT_JUDGE_MODEL, VERDICT_LABELS};
 /// One of the five supported System One decision model provider dialects.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DecisionProvider {
+    /// The TypeSafe dialect, the provider of the default model.
     TypeSafe,
+    /// The Google dialect.
     Google,
+    /// The OpenAI dialect.
     OpenAi,
+    /// The Perplexity dialect.
     Perplexity,
+    /// The Cloudflare dialect.
     Cloudflare,
 }
 

@@ -19,7 +19,9 @@ pub struct LogAppendError(pub String);
 /// A line of the audit log fails to parse or to validate.
 #[derive(Debug)]
 pub struct LogCorruptionError {
+    /// The line of the audit log that failed, counted from 1.
     pub line_number: usize,
+    /// What was wrong with that line.
     pub detail: String,
 }
 
@@ -67,7 +69,9 @@ impl std::error::Error for LogCorruptionError {}
 /// corruption at a named line.
 #[derive(Debug)]
 pub enum LogReadError {
+    /// A caller error, such as an audit log path where no file stands.
     Caller(CallerError),
+    /// A line of the log failed to parse or to validate.
     Corruption(LogCorruptionError),
 }
 

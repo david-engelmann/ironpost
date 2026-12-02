@@ -12,15 +12,20 @@ use std::collections::HashSet;
 /// One text matcher, holding exactly one form.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Matcher {
+    /// Matches a value equal to the pattern.
     Exact(String),
+    /// Matches a value that starts with the pattern.
     Prefix(String),
+    /// Matches a value against the pattern as a glob.
     Glob(String),
 }
 
 /// One argument condition of a shell match.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ArgCondition {
+    /// The position in argv the condition reads, where 1 is the first argument after argv0.
     pub index: usize,
+    /// The matcher the argument at that position must satisfy.
     pub matcher: Matcher,
 }
 
@@ -28,37 +33,59 @@ pub struct ArgCondition {
 /// Only the fields of that kind ever stand.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Match {
+    /// The matcher for the program a shell call runs.
     pub argv0: Option<Matcher>,
+    /// The conditions on the arguments of a shell call.
     pub args: Vec<ArgCondition>,
+    /// The matcher for the operation of a file call.
     pub operation: Option<Matcher>,
+    /// The matcher for the path of a file call.
     pub path: Option<Matcher>,
+    /// The matcher for the destination path of a file move.
     pub path2: Option<Matcher>,
+    /// The matcher for the method of a network call.
     pub method: Option<Matcher>,
+    /// The matcher for the host of a network call.
     pub host: Option<Matcher>,
+    /// The port a network call must name.
     pub port: Option<i64>,
 }
 
 /// The replacement values of a rewrite rule, by kind.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Substitute {
+    /// The argv a rewritten shell call runs.
     pub argv: Option<Value>,
+    /// The working directory a rewritten shell call runs in.
     pub cwd: Option<Value>,
+    /// The operation a rewritten file call names.
     pub operation: Option<Value>,
+    /// The path a rewritten file call names.
     pub path: Option<Value>,
+    /// The destination path a rewritten file move names.
     pub path2: Option<Value>,
+    /// The method a rewritten network call names.
     pub method: Option<Value>,
+    /// The host a rewritten network call names.
     pub host: Option<Value>,
+    /// The port a rewritten network call names.
     pub port: Option<Value>,
 }
 
 /// One validated rule of a policy.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rule {
+    /// The id the rule is named by in every decision it settles.
     pub id: String,
+    /// The kind of call the rule speaks to, shell, file, or network.
     pub kind: String,
+    /// What the rule does with a matching call, allow, deny, rewrite, or judge.
     pub action: String,
+    /// The reason every decision the rule settles carries.
     pub reason: String,
+    /// The conditions a call must meet for the rule to apply.
     pub match_: Match,
+    /// The replacement values, present only on a rewrite rule.
     pub substitute: Option<Substitute>,
 }
 
@@ -67,16 +94,22 @@ pub struct Rule {
 /// outcome family the policy declares for uncertainty.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Judgment {
+    /// The decision model referrals go to.
     pub model: String,
+    /// The confidence a verdict must reach, above zero and at most one.
     pub threshold: f64,
+    /// The fallback when no verdict clears the bar, queue to escalate or none to deny.
     pub escalation: String,
 }
 
 /// A policy that loaded whole, with its declared default.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Policy {
+    /// The decision for a call no rule matches, allow or deny.
     pub default: String,
+    /// The rules in the order the policy lists them.
     pub rules: Vec<Rule>,
+    /// The judgment block, present when the policy refers calls to a model.
     pub judgment: Option<Judgment>,
 }
 
