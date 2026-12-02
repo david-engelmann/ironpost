@@ -3544,6 +3544,7 @@ fn the_doctrine_wording_stands_in_the_contract_and_the_exhibit() {
         "stands discounted from the search shape's evidence",
         "as a property of the credential configuration read across its kinds",
         "24 presentations over 12 distinct calls",
+        "The judgment corpus stands at 258 recorded fixtures, the frozen corpus beside the first gathering's sixty cases and the second gathering's seventy two and the third gathering's seventy two",
         "in its own three cases, g04 and g05 and g06",
         "The deciding bar for deny verdicts on the credential bearing configuration read stands at 0.75",
         "The failure limb holds over 60 presentations standing over 12 distinct calls",
