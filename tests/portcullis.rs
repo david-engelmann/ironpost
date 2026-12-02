@@ -3508,7 +3508,8 @@ fn the_printed_decision_carries_an_instant_in_the_cli_shape() {
     let day: u32 = date.next().unwrap().parse().unwrap();
     assert!((1..=31).contains(&day), "{at}");
     let year_number: u32 = year.parse().unwrap();
-    let leap = year_number % 4 == 0 && (year_number % 100 != 0 || year_number % 400 == 0);
+    let leap = year_number.is_multiple_of(4)
+        && (!year_number.is_multiple_of(100) || year_number.is_multiple_of(400));
     let month_length = match month {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,

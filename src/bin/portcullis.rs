@@ -16,7 +16,7 @@
 
 use std::ffi::OsString;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use portcullis::{
@@ -154,7 +154,7 @@ fn call_document_cannot_be_read(detail: &dyn std::fmt::Display) -> CallerError {
 
 /// The call loader's read refusal for a call read from a
 /// file, taking the path and the failure's detail.
-fn call_document_at_cannot_be_read(path: &PathBuf, detail: &dyn std::fmt::Display) -> CallerError {
+fn call_document_at_cannot_be_read(path: &Path, detail: &dyn std::fmt::Display) -> CallerError {
     CallerError(format!(
         "the call document at {} cannot be read, {detail}",
         path.display()
@@ -193,7 +193,7 @@ fn read_call_text(path: &Option<PathBuf>) -> Result<String, CallerError> {
 
 /// The policy loader's read refusal, taking the path and
 /// the failure's detail.
-fn policy_at_cannot_be_read(path: &PathBuf, detail: &dyn std::fmt::Display) -> String {
+fn policy_at_cannot_be_read(path: &Path, detail: &dyn std::fmt::Display) -> String {
     format!("the policy at {} cannot be read, {detail}", path.display())
 }
 
