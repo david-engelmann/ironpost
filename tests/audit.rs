@@ -274,6 +274,29 @@ fn read_bytes(path: &Path) -> Vec<u8> {
     std::fs::read(path).unwrap()
 }
 
+#[test]
+fn the_reader_names_every_parse_failure_with_the_one_sentence() {
+    // PC-P31 homed the reader's parse refusal in the one constant
+    // DOES_NOT_PARSE, and this pin holds the sentence verbatim at
+    // the library face, one staging per failure family the reader
+    // names with it. A change to the constant's words fails here,
+    // where the command line and binding comparisons each move
+    // both of their sides together and cannot catch it.
+    for text in [
+        "{not json",
+        "\"unterminated",
+        "\"bad \\x escape\"",
+        "[1e]",
+        "{\"a\":1,}",
+    ] {
+        assert_eq!(
+            strict_parse(text).unwrap_err(),
+            "the document does not parse",
+            "{text}"
+        );
+    }
+}
+
 // --- the population, PC-21 ------------------------------------------------------
 
 #[test]
