@@ -15,8 +15,10 @@
 //! reads from files. The library loads the policy, evaluates
 //! the call, and the binding appends the decision to the audit
 //! log through the library before returning the decision as a
-//! plain dictionary in the portcullis-decision/1 shape. The
-//! function `read_log` returns the records of an audit log as a
+//! plain dictionary in the portcullis-decision/1 shape, or in
+//! the portcullis-decision/2 shape where a referral decided
+//! the call. The function `read_log` returns the records of
+//! an audit log as a
 //! list of plain dictionaries and refuses a corrupt log with
 //! the same words the command line tool refuses it with. The
 //! function `audit_log` returns the sampling report of one
@@ -536,8 +538,10 @@ fn append_decision_sentence(log: &Path, decision: &Value) -> Result<(), String> 
 /// before the function returns, appended by the library under
 /// its lock exactly as the command line tool appends it. The
 /// optional transport keyword hands the library a callable
-/// judge transport, and a decision the model influenced then
-/// comes back in the portcullis-decision/2 shape.
+/// judge transport, and a decision a referral decides then
+/// comes back in the portcullis-decision/2 shape, whether
+/// the model answered or the referral landed on its
+/// fallback.
 #[pyfunction]
 #[pyo3(signature = (policy, call, log, at, transport=None))]
 fn check(
