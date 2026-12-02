@@ -40,10 +40,19 @@ pub mod transport;
 pub mod value;
 pub mod writer;
 
+/// The format name a call document carries.
 pub const CALL_FORMAT: &str = "portcullis-call/1";
+
+/// The format name a policy document carries.
 pub const POLICY_FORMAT: &str = "portcullis-policy/1";
+
+/// The format name of a decision record the model did not influence.
 pub const DECISION_FORMAT: &str = "portcullis-decision/1";
+
+/// The format name of a decision record the model influenced.
 pub const DECISION_FORMAT_2: &str = "portcullis-decision/2";
+
+/// The format name an audit report carries.
 pub const AUDIT_FORMAT: &str = "portcullis-audit/1";
 
 /// The default System One decision model when a policy judgment block omits model under PC-35.
