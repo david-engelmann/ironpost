@@ -12,7 +12,7 @@ body:
     attributes:
       label: "Portcullis version or commit SHA"
       description: Output of `portcullis --version` or the exact git commit SHA
-      placeholder: "portcullis 0.2.0"
+      placeholder: "portcullis 0.2.1"
     validations:
       required: true
   - type: input

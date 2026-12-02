@@ -768,6 +768,32 @@ fn a_url_call_reads_an_explicit_port() {
     assert_eq!(field(&decision, "decision"), &s("allow"));
 }
 
+#[test]
+fn a_network_call_at_the_top_port_matches_an_exact_top_port_matcher() {
+    let rules = vec![plain_rule(
+        "allow-top",
+        "network",
+        "allow",
+        Value::obj(vec![(
+            "port",
+            Value::obj(vec![("exact", Value::int(65535))]),
+        )]),
+    )];
+    let call = network_call("GET", "h.test", Value::int(65535));
+    let decision = decide(&call, rules.clone(), "deny");
+    assert_eq!(field(&decision, "decision"), &s("allow"));
+    let no_rule = decide(&call, vec![], "deny");
+    assert_eq!(field(&no_rule, "decision"), &s("deny"));
+    let url_call = Value::obj(vec![
+        ("format", s("portcullis-call/1")),
+        ("kind", s("network")),
+        ("method", s("GET")),
+        ("url", s("http://example.test:65535/items")),
+    ]);
+    let url_decision = decide(&url_call, rules, "deny");
+    assert_eq!(field(&url_decision, "decision"), &s("allow"));
+}
+
 // --- strict reading of calls ---------------------------------------------------
 
 macro_rules! malformed_case {
@@ -906,6 +932,26 @@ malformed_case!(
     ])
 );
 malformed_case!(
+    malformed_call_shapes_network_with_a_port_of_zero,
+    Value::obj(vec![
+        ("format", s("portcullis-call/1")),
+        ("kind", s("network")),
+        ("method", s("GET")),
+        ("host", s("h.test")),
+        ("port", Value::int(0)),
+    ])
+);
+malformed_case!(
+    malformed_call_shapes_network_with_a_port_one_past_the_range,
+    Value::obj(vec![
+        ("format", s("portcullis-call/1")),
+        ("kind", s("network")),
+        ("method", s("GET")),
+        ("host", s("h.test")),
+        ("port", Value::int(65536)),
+    ])
+);
+malformed_case!(
     malformed_call_shapes_network_with_url_and_host,
     Value::obj(vec![
         ("format", s("portcullis-call/1")),
@@ -932,6 +978,15 @@ malformed_case!(
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("http://h.test:+80/")),
+    ])
+);
+malformed_case!(
+    malformed_call_shapes_network_with_a_url_port_of_zero,
+    Value::obj(vec![
+        ("format", s("portcullis-call/1")),
+        ("kind", s("network")),
+        ("method", s("GET")),
+        ("url", s("http://h.test:0/")),
     ])
 );
 malformed_case!(
@@ -2506,6 +2561,28 @@ fn an_integer_one_digit_past_the_bound_is_refused() {
 }
 
 #[test]
+fn a_negative_integer_of_exactly_the_digit_bound_parses() {
+    let text = format!("-{}", "1".repeat(4_300));
+    let value = strict_parse(&text).unwrap();
+    assert_eq!(String::from_utf8(canonical(&value)).unwrap(), text);
+}
+
+#[test]
+fn a_negative_integer_one_digit_past_the_bound_is_refused() {
+    let text = format!("-{}", "1".repeat(4_301));
+    assert_eq!(
+        strict_parse(&text).unwrap_err(),
+        "the document carries an integer too wide to parse"
+    );
+}
+
+#[test]
+fn the_literal_minus_zero_parses_and_canonicalizes_to_zero() {
+    let value = strict_parse("-0").unwrap();
+    assert_eq!(String::from_utf8(canonical(&value)).unwrap(), "0");
+}
+
+#[test]
 fn a_document_nested_to_the_depth_bound_parses() {
     let text = format!("{}1{}", "[".repeat(1_000), "]".repeat(1_000));
     assert!(strict_parse(&text).is_ok());
@@ -2934,10 +3011,11 @@ fn the_help_option_with_an_inline_value_refuses_at_exit_two() {
     // The help option takes no value, so an equals form
     // carrying one is a caller error on the mirrored parser,
     // which refuses it at exit 2 naming the ignored argument
-    // and printing nothing. The standing code matches the
-    // option's name and prints the help without judging the
-    // inline value, exiting 0 with the help on stdout, so
-    // this pin fails there.
+    // and printing nothing. Preservation pin: this pin
+    // passes on the standing code by design, which refuses
+    // the inline value at that seat, and it fails on a
+    // parser that prints the help without judging an inline
+    // value, exiting 0 with the help on stdout.
     let dir = temp_dir("help-inline-value");
     let log_path = dir.join("audit.jsonl");
     let result = run_cli(
@@ -2961,8 +3039,10 @@ fn the_help_option_with_a_prefixed_inline_value_refuses_at_exit_two() {
     // The unambiguous prefix form of the help option's name
     // carrying an inline value is the same shape on a second
     // subcommand, and the mirrored parser refuses it the
-    // same way. The standing code prints the log help and
-    // exits 0, so this pin fails there.
+    // same way. Preservation pin: this pin passes on the
+    // standing code by design and fails on a parser that
+    // prints the log help without judging the inline value,
+    // exiting 0.
     let result = run_cli(&["log", "--he=x"], None);
     assert_eq!(result.status, 2);
     assert_eq!(result.stdout, "");
@@ -2979,10 +3059,13 @@ fn the_help_option_with_a_prefixed_inline_value_refuses_at_exit_two() {
 fn the_help_option_with_an_empty_inline_value_refuses_at_exit_two() {
     // An inline value that stands empty is still an explicit
     // argument, and the mirrored parser refuses it at exit 2
-    // naming the empty value. A repair that refuses only a
-    // nonempty inline value prints the audit help here and
-    // exits 0, as the standing code does, so this pin fails
-    // on both.
+    // naming the empty value. Preservation pin: this pin
+    // passes on the standing code by design, which refuses
+    // any inline value standing present, and it fails on a
+    // parser that prints the help without judging an inline
+    // value and on a repair that refuses only a nonempty
+    // inline value, each printing the audit help and
+    // exiting 0.
     let result = run_cli(&["audit", "--help="], None);
     assert_eq!(result.status, 2);
     assert_eq!(result.stdout, "");
@@ -3207,8 +3290,11 @@ fn run_cli_with_a_full_stream(arguments: &[&str], stream: &str) -> i32 {
 fn a_caller_error_on_a_dead_error_stream_still_exits_two() {
     // The caller error line travels through the fallible
     // reporter, so a dead error stream cannot replace the exit
-    // with a panic. On the standing code the reporter's print
-    // macro panics and the process dies at 101.
+    // with a panic. Preservation pin: this pin passes on the
+    // standing code by design, the reporter writing fallibly
+    // and letting the failure go, and it fails on a reporter
+    // whose print macro panics on a dead stream, the process
+    // dying at 101.
     let dir = temp_dir("dead-stderr-caller");
     let policy_path = write_json(&dir.join("policy.json"), &policy_doc(vec![], "deny"));
     let log_path = dir.join("audit.jsonl");
@@ -3259,9 +3345,11 @@ fn an_argument_error_on_a_dead_error_stream_still_exits_two() {
 #[test]
 fn subcommand_help_on_a_dead_output_stream_exits_two() {
     // Help that could not be printed was not delivered, so the
-    // help path answers a caller error instead of success. On
-    // the standing code the failed print is discarded and the
-    // command exits 0.
+    // help path answers a caller error instead of success.
+    // Preservation pin: this pin passes on the standing code
+    // by design, which hands the failed print back as a
+    // caller error, and it fails on a help path that
+    // discards a failed print and exits 0.
     let status = run_cli_with_a_full_stream(&["check", "--help"], "stdout");
     assert_eq!(status, 2);
 }
@@ -3386,7 +3474,10 @@ fn a_negative_zero_float_renders_with_its_sign() {
 // under at, generated by the binary's own calendar arithmetic.
 // The reader checks the field only as text, so this pin holds
 // the shape itself: ranges and separators only, never a value,
-// so it cannot flake on a clock boundary.
+// so it cannot flake on a clock boundary. The day is also held
+// at or below the length of its printed month in its printed
+// year, a relation among the printed fields alone, so the
+// added claim states no value either and cannot flake.
 
 #[test]
 fn the_printed_decision_carries_an_instant_in_the_cli_shape() {
@@ -3416,6 +3507,21 @@ fn the_printed_decision_carries_an_instant_in_the_cli_shape() {
     assert!((1..=12).contains(&month), "{at}");
     let day: u32 = date.next().unwrap().parse().unwrap();
     assert!((1..=31).contains(&day), "{at}");
+    let year_number: u32 = year.parse().unwrap();
+    let leap = year_number.is_multiple_of(4)
+        && (!year_number.is_multiple_of(100) || year_number.is_multiple_of(400));
+    let month_length = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        _ => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+    };
+    assert!(day <= month_length, "{at}");
     assert_eq!(&at[10..11], "T", "{at}");
     let mut clock = at[11..19].split(':');
     let hour: u32 = clock.next().unwrap().parse().unwrap();
@@ -3467,6 +3573,29 @@ fn a_port_matcher_of_the_wrong_shape_names_itself_in_the_refusal() {
         Err(error) => assert_eq!(
             error.to_string(),
             "the match of rule bad-port on the port is not a port matcher holding one exact port"
+        ),
+    }
+}
+
+#[test]
+fn a_port_matcher_one_past_the_range_names_itself_in_the_refusal() {
+    let policy = policy_doc(
+        vec![plain_rule(
+            "bad-port",
+            "network",
+            "allow",
+            Value::obj(vec![(
+                "port",
+                Value::obj(vec![("exact", Value::int(65536))]),
+            )]),
+        )],
+        "deny",
+    );
+    match load_policy(&policy) {
+        Ok(_) => panic!("the policy with a port past the range loaded"),
+        Err(error) => assert_eq!(
+            error.to_string(),
+            "the match of rule bad-port on the port carries a port outside its range"
         ),
     }
 }
@@ -3753,7 +3882,16 @@ fn pc36_policy_load_rejects_invalid_path2_matchers_and_non_file_path2_keys() {
 #[test]
 fn pc36_cli_version_flag_prints_version_and_refuses_bad_forms() {
     let expected = format!("portcullis {}\n", env!("CARGO_PKG_VERSION"));
-    for flag in ["-V", "--version", "--ver", "--v"] {
+    for flag in [
+        "-V",
+        "--v",
+        "--ve",
+        "--ver",
+        "--vers",
+        "--versi",
+        "--versio",
+        "--version",
+    ] {
         let out = run_cli(&[flag], None);
         assert_eq!(out.status, 0, "flag {flag} stderr {}", out.stderr);
         assert_eq!(out.stdout, expected);

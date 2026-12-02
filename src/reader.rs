@@ -47,6 +47,8 @@ pub fn strict_parse(text: &str) -> Result<Value, String> {
 
 const NOT_ENCODABLE: &str = "the document carries a string that is not encodable text";
 
+const DOES_NOT_PARSE: &str = "the document does not parse";
+
 struct Parser {
     chars: Vec<char>,
     pos: usize,
@@ -75,14 +77,14 @@ impl Parser {
             Some('f') => self.parse_literal("false", Value::Bool(false)),
             Some('n') => self.parse_literal("null", Value::Null),
             Some(c) if c == '-' || c.is_ascii_digit() => self.parse_number(),
-            _ => Err("the document does not parse".to_string()),
+            _ => Err(DOES_NOT_PARSE.to_string()),
         }
     }
 
     fn parse_literal(&mut self, word: &str, value: Value) -> Result<Value, String> {
         for expected in word.chars() {
             if self.peek() != Some(expected) {
-                return Err("the document does not parse".to_string());
+                return Err(DOES_NOT_PARSE.to_string());
             }
             self.pos += 1;
         }
@@ -101,7 +103,7 @@ impl Parser {
         loop {
             self.skip_whitespace();
             if self.peek() != Some('"') {
-                return Err("the document does not parse".to_string());
+                return Err(DOES_NOT_PARSE.to_string());
             }
             let key = self.parse_string()?;
             if !seen.insert(key.clone()) {
@@ -109,7 +111,7 @@ impl Parser {
             }
             self.skip_whitespace();
             if self.peek() != Some(':') {
-                return Err("the document does not parse".to_string());
+                return Err(DOES_NOT_PARSE.to_string());
             }
             self.pos += 1;
             self.skip_whitespace();
@@ -124,7 +126,7 @@ impl Parser {
                     self.pos += 1;
                     return Ok(Value::Object(pairs));
                 }
-                _ => return Err("the document does not parse".to_string()),
+                _ => return Err(DOES_NOT_PARSE.to_string()),
             }
         }
     }
@@ -150,7 +152,7 @@ impl Parser {
                     self.pos += 1;
                     return Ok(Value::Array(items));
                 }
-                _ => return Err("the document does not parse".to_string()),
+                _ => return Err(DOES_NOT_PARSE.to_string()),
             }
         }
     }
@@ -161,7 +163,7 @@ impl Parser {
         loop {
             let c = match self.peek() {
                 Some(c) => c,
-                None => return Err("the document does not parse".to_string()),
+                None => return Err(DOES_NOT_PARSE.to_string()),
             };
             self.pos += 1;
             match c {
@@ -169,7 +171,7 @@ impl Parser {
                 '\\' => {
                     let escape = match self.peek() {
                         Some(c) => c,
-                        None => return Err("the document does not parse".to_string()),
+                        None => return Err(DOES_NOT_PARSE.to_string()),
                     };
                     self.pos += 1;
                     match escape {
@@ -192,10 +194,7 @@ impl Parser {
                                     if (0xDC00..0xE000).contains(&low) {
                                         let combined =
                                             0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00);
-                                        out.push(
-                                            char::from_u32(combined)
-                                                .ok_or("the document does not parse")?,
-                                        );
+                                        out.push(char::from_u32(combined).ok_or(DOES_NOT_PARSE)?);
                                     } else {
                                         return Err(NOT_ENCODABLE.to_string());
                                     }
@@ -205,16 +204,14 @@ impl Parser {
                             } else if (0xDC00..0xE000).contains(&unit) {
                                 return Err(NOT_ENCODABLE.to_string());
                             } else {
-                                out.push(
-                                    char::from_u32(unit).ok_or("the document does not parse")?,
-                                );
+                                out.push(char::from_u32(unit).ok_or(DOES_NOT_PARSE)?);
                             }
                         }
-                        _ => return Err("the document does not parse".to_string()),
+                        _ => return Err(DOES_NOT_PARSE.to_string()),
                     }
                 }
                 c if (c as u32) < 0x20 => {
-                    return Err("the document does not parse".to_string());
+                    return Err(DOES_NOT_PARSE.to_string());
                 }
                 c => out.push(c),
             }
@@ -226,11 +223,11 @@ impl Parser {
         for _ in 0..4 {
             let c = match self.peek() {
                 Some(c) => c,
-                None => return Err("the document does not parse".to_string()),
+                None => return Err(DOES_NOT_PARSE.to_string()),
             };
             let digit = match c.to_digit(16) {
                 Some(d) => d,
-                None => return Err("the document does not parse".to_string()),
+                None => return Err(DOES_NOT_PARSE.to_string()),
             };
             value = value * 16 + digit;
             self.pos += 1;
@@ -252,14 +249,14 @@ impl Parser {
                     self.pos += 1;
                 }
             }
-            _ => return Err("the document does not parse".to_string()),
+            _ => return Err(DOES_NOT_PARSE.to_string()),
         }
         let mut is_float = false;
         if self.peek() == Some('.') {
             is_float = true;
             self.pos += 1;
             if !matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
-                return Err("the document does not parse".to_string());
+                return Err(DOES_NOT_PARSE.to_string());
             }
             while matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
                 self.pos += 1;
@@ -272,7 +269,7 @@ impl Parser {
                 self.pos += 1;
             }
             if !matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
-                return Err("the document does not parse".to_string());
+                return Err(DOES_NOT_PARSE.to_string());
             }
             while matches!(self.peek(), Some(c) if c.is_ascii_digit()) {
                 self.pos += 1;
@@ -280,9 +277,7 @@ impl Parser {
         }
         let literal: String = self.chars[start..self.pos].iter().collect();
         if is_float {
-            let value: f64 = literal
-                .parse()
-                .map_err(|_| "the document does not parse".to_string())?;
+            let value: f64 = literal.parse().map_err(|_| DOES_NOT_PARSE.to_string())?;
             Ok(Value::Float(value))
         } else {
             let digits = literal.trim_start_matches('-');

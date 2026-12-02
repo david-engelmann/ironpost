@@ -10,7 +10,6 @@ use crate::{
     is_valid_model_name, AUDIT_FORMAT, DECISION_FORMAT, DECISION_FORMAT_2, VERDICT_LABELS,
 };
 use fs2::FileExt;
-use std::collections::HashSet;
 use std::io::Write;
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
@@ -105,6 +104,19 @@ fn io_detail(exc: &std::io::Error) -> String {
     exc.to_string()
 }
 
+/// Whether the keys of an object stand exactly at the named
+/// keys, judged by length and containment. The strict reader
+/// refuses a duplicated key at any level as it reads, so the
+/// keys of any record judged here are already unique, and
+/// length equality beside containment of each named key is
+/// set equality, with no set built per record.
+fn keys_stand_at(pairs: &[(String, Value)], keys: &[&str]) -> bool {
+    pairs.len() == keys.len()
+        && keys
+            .iter()
+            .all(|key| pairs.iter().any(|(present, _)| present == key))
+}
+
 fn validate_decision_record(record: &Value, line_number: usize) -> Result<(), LogCorruptionError> {
     let what = format!("the record at line {line_number}");
     let corruption = |detail: String| LogCorruptionError {
@@ -122,20 +134,19 @@ fn validate_decision_record(record: &Value, line_number: usize) -> Result<(), Lo
             return Err(corruption(format!("{what} is not an object")));
         }
     };
-    let expected: HashSet<&str> = [
-        "format",
-        "at",
-        "call_digest",
-        "decision",
-        "source",
-        "reason",
-        "interpreter",
-        "rewritten_call",
-    ]
-    .into_iter()
-    .collect();
-    let present: HashSet<&str> = pairs.iter().map(|(key, _)| key.as_str()).collect();
-    if present != expected {
+    if !keys_stand_at(
+        pairs,
+        &[
+            "format",
+            "at",
+            "call_digest",
+            "decision",
+            "source",
+            "reason",
+            "interpreter",
+            "rewritten_call",
+        ],
+    ) {
         return Err(corruption(format!("{what} carries the wrong fields")));
     }
     if record.get("format").unwrap() != &Value::text(DECISION_FORMAT) {
@@ -166,10 +177,9 @@ fn validate_decision_record(record: &Value, line_number: usize) -> Result<(), Lo
         return Err(corruption(format!("{what} carries a source of no use")));
     }
     let source_type = source.get("type").unwrap().as_str().unwrap_or("");
-    let source_keys: HashSet<&str> = source_pairs.iter().map(|(key, _)| key.as_str()).collect();
     match source_type {
         "rule" => {
-            if source_keys != HashSet::from(["type", "rule"])
+            if !keys_stand_at(source_pairs, &["type", "rule"])
                 || !is_text(source.get("rule").unwrap())
                 || source.get("rule").unwrap().as_str() == Some("")
             {
@@ -179,7 +189,7 @@ fn validate_decision_record(record: &Value, line_number: usize) -> Result<(), Lo
             }
         }
         "policy error" => {
-            if source_keys != HashSet::from(["type", "detail"])
+            if !keys_stand_at(source_pairs, &["type", "detail"])
                 || !is_text(source.get("detail").unwrap())
             {
                 return Err(corruption(format!(
@@ -188,7 +198,7 @@ fn validate_decision_record(record: &Value, line_number: usize) -> Result<(), Lo
             }
         }
         "malformed" | "default" => {
-            if source_keys != HashSet::from(["type"]) {
+            if !keys_stand_at(source_pairs, &["type"]) {
                 return Err(corruption(format!("{what} carries a source of no use")));
             }
         }
@@ -297,21 +307,20 @@ fn validate_model_record(record: &Value, line_number: usize) -> Result<(), LogCo
             return Err(corruption(format!("{what} is not an object")));
         }
     };
-    let expected: HashSet<&str> = [
-        "format",
-        "at",
-        "call_digest",
-        "decision",
-        "source",
-        "reason",
-        "interpreter",
-        "rewritten_call",
-        "model",
-    ]
-    .into_iter()
-    .collect();
-    let present: HashSet<&str> = pairs.iter().map(|(key, _)| key.as_str()).collect();
-    if present != expected {
+    if !keys_stand_at(
+        pairs,
+        &[
+            "format",
+            "at",
+            "call_digest",
+            "decision",
+            "source",
+            "reason",
+            "interpreter",
+            "rewritten_call",
+            "model",
+        ],
+    ) {
         return Err(corruption(format!("{what} carries the wrong fields")));
     }
     if !is_text(record.get("at").unwrap()) {
@@ -335,8 +344,7 @@ fn validate_model_record(record: &Value, line_number: usize) -> Result<(), LogCo
             return Err(corruption(format!("{what} carries a source of no use")));
         }
     };
-    let source_keys: HashSet<&str> = source_pairs.iter().map(|(key, _)| key.as_str()).collect();
-    if source_keys != HashSet::from(["type", "rule"])
+    if !keys_stand_at(source_pairs, &["type", "rule"])
         || source.get("type").unwrap() != &Value::text("model")
         || !is_text(source.get("rule").unwrap())
         || source.get("rule").unwrap().as_str() == Some("")
@@ -370,20 +378,19 @@ fn validate_model_record(record: &Value, line_number: usize) -> Result<(), LogCo
             )));
         }
     };
-    let model_keys: HashSet<&str> = model_pairs.iter().map(|(key, _)| key.as_str()).collect();
-    let expected_model_keys: HashSet<&str> = [
-        "model",
-        "verdict",
-        "confidence",
-        "probabilities",
-        "risk_score",
-        "fallback",
-        "failure",
-        "request_digest",
-    ]
-    .into_iter()
-    .collect();
-    if model_keys != expected_model_keys {
+    if !keys_stand_at(
+        model_pairs,
+        &[
+            "model",
+            "verdict",
+            "confidence",
+            "probabilities",
+            "risk_score",
+            "fallback",
+            "failure",
+            "request_digest",
+        ],
+    ) {
         return Err(corruption(format!(
             "{what} carries a model field with the wrong fields"
         )));
@@ -415,11 +422,7 @@ fn validate_model_record(record: &Value, line_number: usize) -> Result<(), LogCo
                 )));
             }
         };
-        let probability_keys: HashSet<&str> = probability_pairs
-            .iter()
-            .map(|(key, _)| key.as_str())
-            .collect();
-        if probability_keys != VERDICT_LABELS.iter().copied().collect::<HashSet<&str>>() {
+        if !keys_stand_at(probability_pairs, &VERDICT_LABELS) {
             return Err(corruption(format!(
                 "{what} carries probabilities of no use"
             )));

@@ -180,29 +180,123 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
     assert_eq!(policy.default, "deny");
     let judgment = policy.judgment.as_ref().expect("judgment block present");
     assert_eq!(judgment.model, "jev-1.14.0");
+    assert_eq!(judgment.threshold, 0.75);
     assert_eq!(judgment.escalation, "queue");
 
     let at = "2031-05-04T12:00:00+00:00";
 
-    for denied_json in [
-        r#"{"format":"portcullis-call/1","kind":"shell","argv":["rm","-rf","/work/tmp"]}"#,
-        r#"{"format":"portcullis-call/1","kind":"shell","argv":["/bin/rm","-rf","/work/tmp"]}"#,
-        r#"{"format":"portcullis-call/1","kind":"shell","argv":["sudo","id"]}"#,
-        r#"{"format":"portcullis-call/1","kind":"shell","argv":["/usr/bin/sudo","id"]}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/home/agent/.ssh/id_ed25519"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":".ssh/id_ed25519"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/.ssh"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":".ssh"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/.env.local"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":".env"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/../etc/shadow"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/.."}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"write","path":"/work/out/../../etc/passwd"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/var/../etc/passwd"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/.env"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/home/agent/.ssh/authorized_keys"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/../tmp/escaped"}"#,
-        r#"{"format":"portcullis-call/1","kind":"network","method":"GET","url":"https://api.example.test/v1"}"#,
+    // Every staging asserts the decision's source whole beside
+    // the decision word, so the deletion or narrowing of any
+    // rule the stagings reach answers here even where the
+    // decision word would still come from the deny default.
+    let rule_source = |id: &str| -> Value {
+        Value::obj(vec![
+            ("type", Value::text("rule")),
+            ("rule", Value::text(id)),
+        ])
+    };
+
+    for (denied_json, denied_source) in [
+        (
+            r#"{"format":"portcullis-call/1","kind":"shell","argv":["rm","-rf","/work/tmp"]}"#,
+            rule_source("deny-rm"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"shell","argv":["/bin/rm","-rf","/work/tmp"]}"#,
+            rule_source("deny-rm-path"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"shell","argv":["sudo","id"]}"#,
+            rule_source("deny-sudo"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"shell","argv":["/usr/bin/sudo","id"]}"#,
+            rule_source("deny-sudo-path"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/home/agent/.ssh/id_ed25519"}"#,
+            rule_source("deny-ssh-keys"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":".ssh/id_ed25519"}"#,
+            rule_source("deny-ssh-keys-rel"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/.ssh"}"#,
+            rule_source("deny-ssh-dir"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":".ssh"}"#,
+            rule_source("deny-ssh-dir-rel"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/.env.local"}"#,
+            rule_source("deny-dotenv-nested"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":".env"}"#,
+            rule_source("deny-dotenv-root"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/../etc/shadow"}"#,
+            rule_source("deny-parent-mid"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/.."}"#,
+            rule_source("deny-parent-tail"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"write","path":"/work/out/../../etc/passwd"}"#,
+            rule_source("deny-parent-mid"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/var/../etc/passwd"}"#,
+            rule_source("deny-move-into-etc"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/.env"}"#,
+            rule_source("deny-move-into-dotenv-nested"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/home/agent/.ssh/authorized_keys"}"#,
+            rule_source("deny-move-into-ssh"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/../tmp/escaped"}"#,
+            rule_source("deny-move-parent-mid"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"network","method":"GET","url":"https://api.example.test/v1"}"#,
+            Value::obj(vec![("type", Value::text("default"))]),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":".ssh/authorized_keys"}"#,
+            rule_source("deny-move-into-ssh-rel"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":".env"}"#,
+            rule_source("deny-move-into-dotenv-root"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":".."}"#,
+            rule_source("deny-parent-exact"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"../outside.txt"}"#,
+            rule_source("deny-parent-prefix"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":".."}"#,
+            rule_source("deny-move-parent-exact"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"../outside.txt"}"#,
+            rule_source("deny-move-parent-prefix"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/.."}"#,
+            rule_source("deny-move-parent-tail"),
+        ),
     ] {
         let call = strict_parse(denied_json).unwrap();
         let decision = evaluate(Some(&policy), None, &call, at);
@@ -211,11 +305,22 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
             Some("deny"),
             "expected deny for {denied_json}"
         );
+        assert_eq!(
+            decision.get("source"),
+            Some(&denied_source),
+            "expected source for {denied_json}"
+        );
     }
 
-    for allowed_json in [
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/src/main.rs"}"#,
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/src"}"#,
+    for (allowed_json, allowed_source) in [
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/src/main.rs"}"#,
+            rule_source("allow-work-read"),
+        ),
+        (
+            r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/src"}"#,
+            rule_source("allow-work-list"),
+        ),
     ] {
         let call = strict_parse(allowed_json).unwrap();
         let decision = evaluate(Some(&policy), None, &call, at);
@@ -223,6 +328,11 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
             decision.get("decision").and_then(Value::as_str),
             Some("allow"),
             "expected allow for {allowed_json}"
+        );
+        assert_eq!(
+            decision.get("source"),
+            Some(&allowed_source),
+            "expected source for {allowed_json}"
         );
     }
 
@@ -242,6 +352,10 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
             .and_then(Value::as_str),
         Some("/work/staging/out.txt")
     );
+    assert_eq!(
+        rewrite.get("source"),
+        Some(&rule_source("stage-output-writes"))
+    );
 
     let referred =
         strict_parse(r#"{"format":"portcullis-call/1","kind":"shell","argv":["pytest","-q"]}"#)
@@ -250,6 +364,13 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
     assert_eq!(
         escalated.get("decision").and_then(Value::as_str),
         Some("escalate")
+    );
+    assert_eq!(
+        escalated.get("source"),
+        Some(&Value::obj(vec![
+            ("type", Value::text("model")),
+            ("rule", Value::text("judge-shell")),
+        ]))
     );
 }
 
@@ -304,9 +425,9 @@ fn readme_install_avoids_third_party_bare_names_and_links_guides() {
     assert_sanitized(&readme_path, &readme);
 
     for required in [
-        "cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.0 --bin portcullis",
-        "https://github.com/david-engelmann/portcullis/releases/tag/v0.2.0",
-        "pip install \"git+https://github.com/david-engelmann/portcullis.git@v0.2.0\"",
+        "cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.1 --bin portcullis",
+        "https://github.com/david-engelmann/portcullis/releases/tag/v0.2.1",
+        "pip install \"git+https://github.com/david-engelmann/portcullis.git@v0.2.1\"",
         "cargo install --path . --bin portcullis",
         "[docs/GUIDE.md](docs/GUIDE.md)",
         "[examples/policies/coding_agent_policy.json](examples/policies/coding_agent_policy.json)",

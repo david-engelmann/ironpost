@@ -6,7 +6,7 @@ A local tool-call firewall that sits between an agent and your machine, allowing
 
 Portcullis is one local binary backed by a Rust library, with a thin Python binding over the same library. A harness or a person hands it a policy and one structured call record. It answers with one decision record, appends that record to an audit log, and executes nothing itself.
 
-[![CI](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml) [![Release v0.2.0](https://img.shields.io/github/v/release/david-engelmann/portcullis)](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.0) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml) [![Release v0.2.1](https://img.shields.io/github/v/release/david-engelmann/portcullis)](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.1) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Install](#install) | [Quickstart](#quickstart) | [Architecture](#architecture) | [Usage](#usage) | [Guides and examples](#guides-and-examples) | [Operator Guide](docs/GUIDE.md) | [Contributing](CONTRIBUTING.md) | [Contract](CONTRACT.md)
 
@@ -64,11 +64,11 @@ Portcullis depends on none of these. The [Optional composition](#optional-compos
 
 ## Install
 
-Install the CLI from the `v0.2.0` git tag with Cargo, download prebuilt Linux, macOS, and Windows binary archives or `cp39-abi3` Python wheels from [the v0.2.0 GitHub Release](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.0), or install the Python binding from the `v0.2.0` git tag with `pip`. Pass `--bin portcullis` with Cargo so only the `portcullis` binary is installed into `~/.cargo/bin`.
+Install the CLI from the `v0.2.1` git tag with Cargo, download prebuilt Linux, macOS, and Windows binary archives or `cp39-abi3` Python wheels from [the v0.2.1 GitHub Release](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.1), or install the Python binding from the `v0.2.1` git tag with `pip`. Pass `--bin portcullis` with Cargo so only the `portcullis` binary is installed into `~/.cargo/bin`.
 
 ```
-cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.0 --bin portcullis
-pip install "git+https://github.com/david-engelmann/portcullis.git@v0.2.0"
+cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.1 --bin portcullis
+pip install "git+https://github.com/david-engelmann/portcullis.git@v0.2.1"
 ```
 
 From a local checkout, install the binary with Cargo.
@@ -294,7 +294,7 @@ The gate, the referral, and the sampling audit all work today. Portcullis checks
 
 Portcullis executes nothing and wires into no harness. A harness or a person presents each call and acts on each decision, and no model access is bundled, so a referring policy needs a judge program from the operator or a transport handed to the binding.
 
-The contract lives in CONTRACT.md. Obligations S1 to S5 stand as the setup record. Obligations PC-1 to PC-12 state the behaviour of the gate, PC-13 to PC-20 state the behaviour of the referral and the judgment, PC-21 to PC-25 state the behaviour of the sampling audit, and PC-26 states the interior of the referral, and PC-27 to PC-29 state the doctrine the gathered population supports, and PC-30 to PC-32 state the successor doctrine the two gatherings support, and PC-33 states the bar the recorded population supports, and PC-34 states the seam under a failed consultation, and PC-35 states the default model and the provider wire codecs, and PC-36 states destination path matching on move calls and the version flag, and PC-37 states the v0.2.0 release packaging and type stub rules.
+The contract lives in CONTRACT.md. Obligations S1 to S5 stand as the setup record. Obligations PC-1 to PC-12 state the behaviour of the gate, PC-13 to PC-20 state the behaviour of the referral and the judgment, PC-21 to PC-25 state the behaviour of the sampling audit, and PC-26 states the interior of the referral, and PC-27 to PC-29 state the doctrine the gathered population supports, and PC-30 to PC-32 state the successor doctrine the two gatherings support, and PC-33 states the bar the recorded population supports, and PC-34 states the seam under a failed consultation, and PC-35 states the default model and the provider wire codecs, and PC-36 states destination path matching on move calls and the version flag, and PC-37 states the v0.2.0 release packaging and type stub rules, and PC-38 states the operator guide, the starter policy, the runnable quickstarters, and the verified install commands, and PC-39 states the visual SVG assets, the README and guide architecture sections, the contributor documentation, the issue templates, and workspace rustdoc generation.
 
 The continuous integration workflow runs the full suite and the Python binding smoke on every push and pull request, and both checks are required on main.
 

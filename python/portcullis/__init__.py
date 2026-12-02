@@ -14,8 +14,11 @@ portcullis-decision/1 shape after the library has appended
 that decision to the log. An optional transport keyword on
 check hands the library a callable judge transport for
 policies whose rules refer calls to a decision model, and a
-decision the model influenced is returned in the
-portcullis-decision/2 shape. The function read_log takes an
+decision a referral decides is returned in the
+portcullis-decision/2 shape, whether the model answered
+through the transport or the referral landed on its
+fallback with no transport at all. The function read_log
+takes an
 audit log path and returns its records as a list of plain
 dictionaries in log order. The function audit_log takes an
 audit log path and a sample size and returns the sampling
@@ -67,4 +70,4 @@ __all__ = [
     "read_log",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
