@@ -4,7 +4,7 @@
 //! U+2013 in every file under the scan root and exits 1 when either
 //! count is nonzero. What it counts, the counts it prints, the
 //! directory names it excludes below the scan root, and the binary
-//! suffixes it skips match the setup scanner, and four differences
+//! suffixes it skips match the setup scanner, and five differences
 //! from that scanner stand named here as deliberate behaviour of
 //! the port. The excluded directory names add target, the cargo
 //! output directory, because in a Rust repo that is the generated
@@ -27,10 +27,13 @@
 //! binary suffixes, and a file that does not decode as UTF-8 fails
 //! the scan loudly instead of passing unseen. Special files such as
 //! FIFOs, sockets, and devices are skipped so a gate step never blocks
-//! on a read that cannot finish. A directory that stands in the tree
-//! only as a symlink is not descended into, while any other symlink is
-//! collected so a link to a regular file is scanned and a dangling link
-//! fails the read at exit 2.
+//! on a read that cannot finish, where the setup scanner's walk let
+//! a FIFO standing in the tree block the read that reached it. A
+//! directory that stands in the tree
+//! only as a symlink is not descended into, while a symlink to a regular
+//! file is collected and scanned, a symlink to a special file is
+//! skipped with the special files, and a dangling link is collected
+//! and fails the read at exit 2.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
