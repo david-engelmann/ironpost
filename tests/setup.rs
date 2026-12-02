@@ -212,18 +212,58 @@ fn test_job_section(ci_text: &str) -> &str {
     &rest[..end]
 }
 
+/// The part of the workflow that belongs to the named job,
+/// running from its job key to the next job key at the same
+/// indent, or to the end of the file when no job follows it.
+/// The form test_job_section reads the test job in, stated
+/// over a job name so a later job's section can be read the
+/// same way.
+fn job_section_named<'a>(ci_text: &'a str, name: &str) -> &'a str {
+    let key = format!("\n  {name}:\n");
+    let start = ci_text
+        .find(&key)
+        .map(|at| at + 1)
+        .expect("the workflow carries no such job");
+    let rest = &ci_text[start..];
+    let mut end = rest.len();
+    let mut offset = 0;
+    for (index, line) in rest.lines().enumerate() {
+        if index > 0 && line.starts_with("  ") && !line.starts_with("   ") && line.ends_with(':') {
+            end = offset;
+            break;
+        }
+        offset += line.len() + 1;
+    }
+    &rest[..end]
+}
+
+/// Whether the head of a job section, the lines standing
+/// between the job key and its steps, disables the job under
+/// the if judgement run_commands applies to a job head.
+fn job_head_disables(section: &str) -> bool {
+    let head = section.split("\n    steps:").next().unwrap_or(section);
+    head.lines().any(|line| {
+        line.trim()
+            .strip_prefix("if:")
+            .is_some_and(if_value_is_false)
+    })
+}
+
 #[test]
 fn ci_gate_steps_stand_inside_the_test_job() {
     let text = read(".github/workflows/ci.yml");
     let section = test_job_section(&text);
     // The pin on the gate commands finds all four commands
     // wherever they stand in the file. This pin is stricter.
-    // The formatting step and the linter step must stand
-    // inside the test job itself, under the toolchain that
-    // job pins, and not drift into a later job that floats
-    // on a toolchain of its own.
+    // All four steps, the tests, the codepoint scan, the
+    // formatting check and the linter, must stand inside the
+    // test job itself, under the toolchain that job pins,
+    // and not drift into a later job that floats on a
+    // toolchain of its own.
     assert!(section.contains(&format!("run: {FMT_COMMAND}")));
     assert!(section.contains(&format!("run: {CLIPPY_COMMAND}")));
+    assert!(section.contains(&format!("run: {GATE_COMMAND}")));
+    assert!(section.contains(&format!("run: {SCAN_COMMAND}")));
 }
 
 /// The lines of a workflow text that name the toolchain
@@ -256,21 +296,42 @@ fn ci_carries_the_fleet_credential_hygiene() {
     assert!(text.contains("contents: read"));
     // The setting is read inside the checkout step alone, so
     // the same line standing under another step cannot stand
-    // in for the checkout leaving no credential behind.
-    let checkout_at = text
-        .lines()
-        .position(|line| line.contains("actions/checkout"))
-        .expect("the workflow carries no checkout step");
-    let checkout_block: Vec<&str> = text
-        .lines()
-        .skip(checkout_at + 1)
-        .take_while(|line| line.trim().is_empty() || !line.trim_start().starts_with("- "))
-        .collect();
-    assert!(checkout_block
-        .iter()
-        .any(|line| line.trim() == "persist-credentials: false"));
+    // in for the checkout leaving no credential behind, and
+    // the reading stands at every checkout step the workflow
+    // carries, so a later job's checkout dropping the setting
+    // cannot hide behind the first step's line.
+    let lines: Vec<&str> = text.lines().collect();
+    let mut checkout_steps = 0;
+    for (index, line) in lines.iter().enumerate() {
+        if !line.contains("actions/checkout") {
+            continue;
+        }
+        checkout_steps += 1;
+        let block: Vec<&&str> = lines[index + 1..]
+            .iter()
+            .take_while(|line| line.trim().is_empty() || !line.trim_start().starts_with("- "))
+            .collect();
+        assert!(
+            block
+                .iter()
+                .any(|line| line.trim() == "persist-credentials: false"),
+            "the checkout step at line {index} carries no persist-credentials false"
+        );
+    }
+    assert_eq!(
+        checkout_steps, 2,
+        "the workflow carries two checkout steps and the pin read {checkout_steps}"
+    );
     assert!(!text.contains("write-all"));
     assert!(!text.contains("contents: write"));
+    // No permission line carries a write value on any scope,
+    // so a grant standing on a scope other than contents,
+    // id-token the standing example, cannot widen the token
+    // past the read the claim above states.
+    assert!(
+        !text.lines().any(|line| line.trim().ends_with(": write")),
+        "a permission line in the workflow carries a write value"
+    );
     assert!(!text.contains("rust-toolchain@master"));
     assert!(
         text.lines()
@@ -335,13 +396,159 @@ fn portability_workflow_carries_the_fleet_credential_hygiene() {
 }
 
 #[test]
+fn portability_workflow_triggers_jobs_and_smoke_stand_pinned() {
+    let text = read(".github/workflows/portability.yml").replace("\r\n", "\n");
+    // The trigger block carries both triggers, read in the
+    // whole head of the file above the jobs block, so a
+    // workflow narrowed to push alone fails here.
+    let head = text.split("\njobs:").next().unwrap();
+    assert!(
+        head.contains("  push:\n"),
+        "the trigger block carries no push"
+    );
+    assert!(
+        head.contains("  pull_request:\n"),
+        "the trigger block carries no pull_request"
+    );
+    // Each job's section carries the four gate commands and
+    // its own smoke command line, the posix form on macos and
+    // the Scripts form on windows, so a gate command dropped
+    // from either job fails here.
+    let jobs = job_sections(&text);
+    let macos = &jobs
+        .iter()
+        .find(|(name, _)| name == "macos")
+        .expect("the workflow carries no macos job")
+        .1;
+    let windows = &jobs
+        .iter()
+        .find(|(name, _)| name == "windows")
+        .expect("the workflow carries no windows job")
+        .1;
+    for (name, body) in [("macos", macos), ("windows", windows)] {
+        for command in [GATE_COMMAND, SCAN_COMMAND, FMT_COMMAND, CLIPPY_COMMAND] {
+            assert!(
+                body.contains(&format!("run: {command}")),
+                "the {name} job carries no run line for {command}"
+            );
+        }
+    }
+    assert!(
+        macos.contains(".venv-binding/bin/python -m pytest tests/test_binding_smoke.py"),
+        "the macos job carries no smoke command line"
+    );
+    assert!(
+        windows
+            .contains(".venv-binding\\Scripts\\python.exe -m pytest tests/test_binding_smoke.py"),
+        "the windows job carries no smoke command line"
+    );
+    // Disablement staged at each job's head in the spellings
+    // the parser pins stage, the head read through the same
+    // if judgement run_commands applies to a job head, names
+    // the job disabled under each, and neither job stands
+    // disabled as the workflow stands.
+    for (name, body) in [("macos", macos), ("windows", windows)] {
+        assert!(
+            !job_head_disables(body),
+            "the {name} job stands disabled at its head"
+        );
+    }
+    for flag in [
+        "false",
+        "\"false\"",
+        "'false'",
+        "False",
+        "${{ false }}",
+        "${{false}}",
+        "${{ 'false' }}",
+    ] {
+        for name in ["macos", "windows"] {
+            let key = format!("  {name}:\n");
+            let disabled = text.replace(&key, &format!("  {name}:\n    if: {flag}\n"));
+            assert_ne!(disabled, text);
+            let jobs = job_sections(&disabled);
+            let body = &jobs
+                .iter()
+                .find(|(job_name, _)| job_name == name)
+                .expect("the staged workflow carries no such job")
+                .1;
+            assert!(
+                job_head_disables(body),
+                "the {name} job stands enabled under if: {flag}"
+            );
+        }
+    }
+}
+
+#[test]
+fn ci_triggers_on_push_and_pull_request() {
+    let text = read(".github/workflows/ci.yml");
+    // The trigger block stands above the jobs block, and the
+    // workflow's readings below it never reach it, so this pin
+    // reads the whole head of the file. A workflow narrowed
+    // to push alone stops running on the changes the branch
+    // protection judges, and this pin fails on that edit.
+    let head = text.split("\njobs:").next().unwrap();
+    assert!(
+        head.contains("  push:\n"),
+        "the trigger block carries no push"
+    );
+    assert!(
+        head.contains("  pull_request:\n"),
+        "the trigger block carries no pull_request"
+    );
+}
+
+#[test]
+fn ci_python_binding_job_carries_the_smoke_command_and_stands_enabled() {
+    let text = read(".github/workflows/ci.yml");
+    let section = job_section_named(&text, "python-binding");
+    // The job's commands stand inside a block scalar under one
+    // run key, so the command collection the gate pin asserts
+    // never carries the smoke line. This pin reads the job's
+    // own section and asserts the line stands inside it.
+    assert!(
+        section.contains(".venv-binding/bin/python -m pytest tests/test_binding_smoke.py"),
+        "the python-binding job carries no smoke command line"
+    );
+    assert!(
+        !job_head_disables(section),
+        "the python-binding job stands disabled at its head"
+    );
+    // Disablement staged at the job's head in the spellings
+    // the test job pin stages, the head read through the same
+    // if judgement run_commands applies to the test job's
+    // head, names the job disabled under each.
+    for flag in ["false", "\"false\"", "${{ false }}", "${{false}}"] {
+        let disabled = text.replace(
+            "  python-binding:\n",
+            &format!("  python-binding:\n    if: {flag}\n"),
+        );
+        assert_ne!(disabled, text);
+        let section = job_section_named(&disabled, "python-binding");
+        assert!(
+            job_head_disables(section),
+            "the python-binding job stands enabled under if: {flag}"
+        );
+    }
+}
+
+#[test]
 fn ci_gate_parser_skips_a_step_disabled_with_if_false() {
     let ci_text = read(".github/workflows/ci.yml");
     // Mechanical consequence of renaming the cargo test step from "Run the local gate"
     // to "Run the tests" in .github/workflows/ci.yml.
     let gate_step = "      - name: Run the tests\n        run: cargo test";
     assert!(ci_text.contains(gate_step));
-    for flag in ["false", "\"false\"", "${{ false }}", "${{false}}"] {
+    for flag in [
+        "false",
+        "\"false\"",
+        "'false'",
+        "False",
+        "${{ false }}",
+        "${{false}}",
+        "${{ 'false' }}",
+    ] {
         let disabled = ci_text.replace(
             gate_step,
             &format!("      - name: Run the tests\n        if: {flag}\n        run: cargo test"),
@@ -357,7 +564,15 @@ fn ci_gate_parser_rejects_a_job_disabled_with_if_false() {
     let ci_text = read(".github/workflows/ci.yml");
     let job_head = "  test:\n    runs-on: ubuntu-latest";
     assert!(ci_text.contains(job_head));
-    for flag in ["false", "\"false\"", "${{ false }}", "${{false}}"] {
+    for flag in [
+        "false",
+        "\"false\"",
+        "'false'",
+        "False",
+        "${{ false }}",
+        "${{false}}",
+        "${{ 'false' }}",
+    ] {
         let disabled = ci_text.replace(
             job_head,
             &format!("  test:\n    if: {flag}\n    runs-on: ubuntu-latest"),
@@ -598,9 +813,11 @@ fn codepoint_scan_refuses_a_root_that_does_not_stand() {
 fn the_scanner_answers_a_failed_output_write_with_exit_two() {
     // The scanner's lines travel through a checked writer, so
     // an output stream that refuses the write is a scan error
-    // at exit 2. On the standing code the hit line's print
-    // macro panics on the failed write and the process dies
-    // at 101. Uses common dead_stream as a mechanical consequence
+    // at exit 2. A preservation pin: this pin passes on the
+    // standing code by design and fails on a scanner whose
+    // output travels through the print macro, whose hit line
+    // print panics on the failed write and dies at 101. Uses
+    // common dead_stream as a mechanical consequence
     // of macOS and Windows portability where /dev/full is absent.
     let root = temp_dir("codepoint-full");
     std::fs::create_dir_all(&root).unwrap();
@@ -789,6 +1006,97 @@ fn codepoint_scan_refuses_a_file_that_cannot_be_read() {
     assert!(result.stdout.is_empty(), "{}", result.stdout);
     assert!(result.stderr.contains("cannot read"), "{}", result.stderr);
     assert!(result.stderr.contains("dangling.md"), "{}", result.stderr);
+}
+
+// Gated to Unix as a mechanical consequence of Windows portability
+// because staging uses std::os::unix::fs::symlink without privilege.
+#[cfg(unix)]
+#[test]
+fn codepoint_scan_does_not_descend_into_a_linked_directory() {
+    // The module record states that a directory standing in
+    // the tree only as a symlink is not descended into, so the
+    // files beneath it pass unscanned. This pin stages a dash
+    // file in a directory outside the root, a link to that
+    // directory inside the root beside a clean root file, and
+    // holds both counts at zero at exit 0. It fails on a walk
+    // that descends into linked directories, which counts the
+    // dash, and on a walk that reads the link as a file, which
+    // answers the cannot read refusal at exit 2.
+    let outside = temp_dir("linked-dir-outside");
+    std::fs::write(outside.join("note.md"), "a\u{2014}b").unwrap();
+    let dir = temp_dir("linked-dir");
+    std::fs::write(dir.join("clean.md"), "clean").unwrap();
+    std::os::unix::fs::symlink(&outside, dir.join("linked")).unwrap();
+    let result = scan_tree(&dir);
+    assert_eq!(result.status, 0, "{}", result.stderr);
+    assert!(result.stdout.contains("em dash U+2014 count 0"));
+    assert!(result.stdout.contains("en dash U+2013 count 0"));
+    // The counted control: the same dash standing in a real
+    // directory inside a second root counts once, so the zeros
+    // above are the non-descent's doing and not a scan that
+    // read nothing.
+    let control = temp_dir("linked-dir-control");
+    let inside = control.join("real");
+    std::fs::create_dir_all(&inside).unwrap();
+    std::fs::write(inside.join("note.md"), "a\u{2014}b").unwrap();
+    let result = scan_tree(&control);
+    assert_eq!(result.status, 1);
+    assert!(result.stdout.contains("em dash U+2014 count 1"));
+}
+
+// Gated to Unix as a mechanical consequence of Windows portability
+// because staging uses std::os::unix::fs::symlink without privilege.
+#[cfg(unix)]
+#[test]
+fn codepoint_scan_reads_a_file_through_a_standing_link() {
+    // A preservation pin in the cannot read pin's family. A
+    // symlink whose target is a standing file stands on the
+    // file list and is read through its link, so this pin
+    // passes on the standing code by design and fails on a
+    // form that refuses every file link with the cannot read
+    // sentence, which the dangling staging alone cannot
+    // distinguish, and on a form that skips links whole. The
+    // hit line names the link's own path.
+    let outside = temp_dir("standing-link-outside");
+    let target = outside.join("target.md");
+    std::fs::write(&target, "a\u{2014}b").unwrap();
+    let dir = temp_dir("standing-link");
+    std::fs::write(dir.join("clean.md"), "clean").unwrap();
+    std::os::unix::fs::symlink(&target, dir.join("linked.md")).unwrap();
+    let result = scan_tree(&dir);
+    assert_eq!(result.status, 1, "{}", result.stderr);
+    assert!(result.stdout.contains("em dash U+2014 count 1"));
+    assert!(
+        result
+            .stdout
+            .contains(&dir.join("linked.md").display().to_string()),
+        "{}",
+        result.stdout
+    );
+}
+
+#[test]
+fn codepoint_scan_names_a_nested_file_by_its_walked_path() {
+    // The hit line names a file by the path the walk reached
+    // it at, the root joined with the descent, so a form that
+    // printed only each file's name would report the count
+    // and lose where the counted file stands. This pin stages
+    // the dash file below the root and reads its hit line.
+    let dir = temp_dir("nested-hit");
+    let inner = dir.join("inner");
+    std::fs::create_dir_all(&inner).unwrap();
+    std::fs::write(inner.join("note.md"), "a\u{2014}b").unwrap();
+    std::fs::write(dir.join("clean.md"), "clean").unwrap();
+    let result = scan_tree(&dir);
+    assert_eq!(result.status, 1);
+    assert!(result.stdout.contains("em dash U+2014 count 1"));
+    assert!(
+        result
+            .stdout
+            .contains(&inner.join("note.md").display().to_string()),
+        "{}",
+        result.stdout
+    );
 }
 
 fn job_sections(workflow_text: &str) -> Vec<(String, String)> {

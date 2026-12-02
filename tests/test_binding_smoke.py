@@ -677,6 +677,22 @@ def test_a_failing_callable_lands_on_the_transport_fallback(tmp_path):
         assert portcullis.read_log(log) == [decision]
 
 
+def test_a_referral_with_no_transport_lands_on_the_no_transport_fallback(tmp_path):
+    log = tmp_path / "audit.jsonl"
+    decision = portcullis.check(
+        judge_policy(),
+        {"format": "portcullis-call/1", "kind": "shell", "argv": ["ls"]},
+        log,
+        AT,
+    )
+    assert decision["format"] == "portcullis-decision/2"
+    assert decision["decision"] == "escalate"
+    assert decision["model"]["fallback"] == "no transport"
+    assert decision["model"]["failure"] == "no transport"
+    assert decision["model"]["verdict"] is None
+    assert portcullis.read_log(log) == [decision]
+
+
 def test_a_callable_raising_process_control_interrupt_propagates_without_appending(tmp_path):
     def interrupting(request):
         raise KeyboardInterrupt("operator interrupted consultation")
@@ -815,6 +831,14 @@ def test_the_digit_bound_holds_at_its_edge_through_the_binding(tmp_path):
     past_the_bound = dict(at_the_bound, port=10**4300)
     with pytest.raises(portcullis.CallerError) as refused:
         portcullis.check(policy, past_the_bound, log, AT)
+    assert str(refused.value) == "the document carries an integer too wide to parse"
+    negative_at_the_bound = dict(at_the_bound, port=-(10**4299))
+    decision = portcullis.check(policy, negative_at_the_bound, log, AT)
+    assert decision["decision"] == "deny"
+    assert decision["source"] == {"type": "malformed"}
+    negative_past_the_bound = dict(at_the_bound, port=-(10**4300))
+    with pytest.raises(portcullis.CallerError) as refused:
+        portcullis.check(policy, negative_past_the_bound, log, AT)
     assert str(refused.value) == "the document carries an integer too wide to parse"
 
 

@@ -80,8 +80,13 @@ pub struct Policy {
     pub judgment: Option<Judgment>,
 }
 
-fn check_policy_keys(document: &Value, allowed: &[&str], what: &str) -> Result<(), PolicyError> {
-    check_keys(document, allowed, &[], what).map_err(PolicyError)
+fn check_policy_keys(
+    document: &Value,
+    allowed: &[&str],
+    required: &[&str],
+    what: &str,
+) -> Result<(), PolicyError> {
+    check_keys(document, allowed, required, what).map_err(PolicyError)
 }
 
 fn validate_matcher(value: &Value, what: &str, fold: bool) -> Result<Matcher, PolicyError> {
@@ -149,7 +154,7 @@ fn validate_arg_conditions(value: &Value, what: &str) -> Result<Vec<ArgCondition
             )));
         }
         let entry_what = format!("{what} argument condition");
-        check_policy_keys(entry, &["index", "match"], &entry_what)?;
+        check_policy_keys(entry, &["index", "match"], &[], &entry_what)?;
         if entry.get("index").is_none() {
             return Err(PolicyError(format!(
                 "{what} carries an argument condition with no index"
@@ -192,7 +197,7 @@ fn validate_match(kind: &str, match_value: &Value, rule_id: &str) -> Result<Matc
     let mut result = Match::default();
     match kind {
         "shell" => {
-            check_policy_keys(match_value, &["argv0", "args"], &what)?;
+            check_policy_keys(match_value, &["argv0", "args"], &[], &what)?;
             if let Some(argv0) = match_value.get("argv0") {
                 result.argv0 = Some(validate_matcher(argv0, &format!("{what} on argv0"), false)?);
             }
@@ -201,7 +206,7 @@ fn validate_match(kind: &str, match_value: &Value, rule_id: &str) -> Result<Matc
             }
         }
         "file" => {
-            check_policy_keys(match_value, &["operation", "path", "path2"], &what)?;
+            check_policy_keys(match_value, &["operation", "path", "path2"], &[], &what)?;
             if let Some(operation) = match_value.get("operation") {
                 result.operation = Some(validate_matcher(
                     operation,
@@ -221,7 +226,7 @@ fn validate_match(kind: &str, match_value: &Value, rule_id: &str) -> Result<Matc
             }
         }
         _ => {
-            check_policy_keys(match_value, &["method", "host", "port"], &what)?;
+            check_policy_keys(match_value, &["method", "host", "port"], &[], &what)?;
             if let Some(method) = match_value.get("method") {
                 result.method = Some(validate_matcher(
                     method,
@@ -256,7 +261,7 @@ fn validate_substitute(
     let mut result = Substitute::default();
     match kind {
         "shell" => {
-            check_policy_keys(substitute, &["argv", "cwd"], &what)?;
+            check_policy_keys(substitute, &["argv", "cwd"], &[], &what)?;
             if let Some(argv) = substitute.get("argv") {
                 if !argv_form_ok(argv) {
                     return Err(PolicyError(format!("{what} carries an argv of no use")));
@@ -273,7 +278,7 @@ fn validate_substitute(
             }
         }
         "file" => {
-            check_policy_keys(substitute, &["operation", "path", "path2"], &what)?;
+            check_policy_keys(substitute, &["operation", "path", "path2"], &[], &what)?;
             if let Some(operation) = substitute.get("operation") {
                 if !matches!(operation, Value::Str(op) if FILE_OPERATIONS.contains(&op.as_str())) {
                     return Err(PolicyError(format!(
@@ -295,7 +300,7 @@ fn validate_substitute(
             }
         }
         _ => {
-            check_policy_keys(substitute, &["method", "host", "port"], &what)?;
+            check_policy_keys(substitute, &["method", "host", "port"], &[], &what)?;
             if let Some(method) = substitute.get("method") {
                 if !is_text(method) || method.as_str() == Some("") {
                     return Err(PolicyError(format!("{what} carries a method of no use")));
@@ -333,15 +338,9 @@ fn validate_rule(
     check_policy_keys(
         rule,
         &["id", "kind", "action", "reason", "match", "substitute"],
+        &["id", "kind", "action", "reason", "match"],
         &format!("the {position_what}"),
     )?;
-    for field in ["id", "kind", "action", "reason", "match"] {
-        if rule.get(field).is_none() {
-            return Err(PolicyError(format!(
-                "the {position_what} is missing the field {field}"
-            )));
-        }
-    }
     let rule_id_value = rule.get("id").unwrap();
     if !is_text(rule_id_value) || rule_id_value.as_str() == Some("") {
         return Err(PolicyError(format!(
@@ -473,15 +472,9 @@ pub fn load_policy(document: &Value) -> Result<Policy, PolicyError> {
     check_policy_keys(
         document,
         &["format", "default", "rules", "judgment"],
+        &["format", "default", "rules"],
         "the policy",
     )?;
-    for field in ["format", "default", "rules"] {
-        if document.get(field).is_none() {
-            return Err(PolicyError(format!(
-                "the policy is missing the field {field}"
-            )));
-        }
-    }
     if document.get("format").unwrap() != &Value::text(POLICY_FORMAT) {
         return Err(PolicyError(
             "the policy names a format this gate does not read".to_string(),

@@ -4,7 +4,7 @@
 //! U+2013 in every file under the scan root and exits 1 when either
 //! count is nonzero. What it counts, the counts it prints, the
 //! directory names it excludes below the scan root, and the binary
-//! suffixes it skips match the setup scanner, and four differences
+//! suffixes it skips match the setup scanner, and five differences
 //! from that scanner stand named here as deliberate behaviour of
 //! the port. The excluded directory names add target, the cargo
 //! output directory, because in a Rust repo that is the generated
@@ -27,10 +27,13 @@
 //! binary suffixes, and a file that does not decode as UTF-8 fails
 //! the scan loudly instead of passing unseen. Special files such as
 //! FIFOs, sockets, and devices are skipped so a gate step never blocks
-//! on a read that cannot finish. A directory that stands in the tree
-//! only as a symlink is not descended into, while any other symlink is
-//! collected so a link to a regular file is scanned and a dangling link
-//! fails the read at exit 2.
+//! on a read that cannot finish, where the setup scanner's walk let
+//! a FIFO standing in the tree block the read that reached it. A
+//! directory that stands in the tree
+//! only as a symlink is not descended into, while a symlink to a regular
+//! file is collected and scanned, a symlink to a special file is
+//! skipped with the special files, and a dangling link is collected
+//! and fails the read at exit 2.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -54,6 +57,13 @@ const EXCLUDED_DIRS: [&str; 9] = [
 
 struct ScanError(String);
 
+/// The scan's one refusal for a read the operating system
+/// refused, naming the path the read stood on and the
+/// failure's own detail.
+fn cannot_read(path: &Path, err: &std::io::Error) -> ScanError {
+    ScanError(format!("cannot read {}, {err}", path.display()))
+}
+
 fn has_binary_suffix(path: &Path) -> bool {
     match path.extension().and_then(|ext| ext.to_str()) {
         Some(ext) => BINARY_SUFFIXES.contains(&ext.to_lowercase().as_str()),
@@ -64,15 +74,11 @@ fn has_binary_suffix(path: &Path) -> bool {
 fn collect(root: &Path, out: &mut Vec<PathBuf>) -> Result<(), ScanError> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     let mut files: Vec<PathBuf> = Vec::new();
-    let entries = std::fs::read_dir(root)
-        .map_err(|err| ScanError(format!("cannot read {}, {err}", root.display())))?;
+    let entries = std::fs::read_dir(root).map_err(|err| cannot_read(root, &err))?;
     for entry in entries {
-        let entry =
-            entry.map_err(|err| ScanError(format!("cannot read {}, {err}", root.display())))?;
+        let entry = entry.map_err(|err| cannot_read(root, &err))?;
         let path = entry.path();
-        let file_type = entry
-            .file_type()
-            .map_err(|err| ScanError(format!("cannot read {}, {err}", path.display())))?;
+        let file_type = entry.file_type().map_err(|err| cannot_read(&path, &err))?;
         if file_type.is_dir() {
             dirs.push(path);
         } else if file_type.is_file()
@@ -111,8 +117,7 @@ fn scan(root: &Path) -> Result<(usize, usize, String), ScanError> {
     let mut en_count = 0;
     let mut report = String::new();
     for path in &files {
-        let bytes = std::fs::read(path)
-            .map_err(|err| ScanError(format!("cannot read {}, {err}", path.display())))?;
+        let bytes = std::fs::read(path).map_err(|err| cannot_read(path, &err))?;
         let text = std::str::from_utf8(&bytes).map_err(|err| {
             ScanError(format!("cannot decode {} as UTF-8, {err}", path.display()))
         })?;
