@@ -3907,10 +3907,42 @@ fn pc35_provider_detection_and_wire_model_mapping() {
         DecisionProvider::Perplexity.default_endpoint(),
         "https://api.perplexity.ai/v1/decisions"
     );
+    assert_eq!(
+        DecisionProvider::TypeSafe.default_endpoint(),
+        "https://api.typesafe.ai/v1/systemone"
+    );
+    assert_eq!(
+        DecisionProvider::Google.default_endpoint(),
+        "https://generativelanguage.googleapis.com/v1beta/decisions"
+    );
+    assert_eq!(
+        DecisionProvider::OpenAi.default_endpoint(),
+        "https://api.openai.com/v1/decisions"
+    );
+    assert_eq!(
+        DecisionProvider::Cloudflare.default_endpoint(),
+        "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/cloudflare/clef"
+    );
 
     assert_eq!(
         wire_model_name(DecisionProvider::Google, "models/gemini-decision-1"),
         "gemini-decision-1"
+    );
+    assert_eq!(
+        wire_model_name(DecisionProvider::TypeSafe, "typesafe/jev-1.14.0"),
+        "jev-1.14.0"
+    );
+    assert_eq!(
+        wire_model_name(DecisionProvider::Google, "google/gemini-decision-1"),
+        "gemini-decision-1"
+    );
+    assert_eq!(
+        wire_model_name(DecisionProvider::OpenAi, "openai/gpt-6-luna"),
+        "gpt-6-luna"
+    );
+    assert_eq!(
+        wire_model_name(DecisionProvider::Perplexity, "perplexity/pplx-decider-v1.3"),
+        "pplx-decider-v1.3"
     );
     assert_eq!(
         wire_model_name(DecisionProvider::Cloudflare, "clef"),
@@ -3939,6 +3971,18 @@ fn pc35_provider_detection_and_wire_model_mapping() {
         cloudflare_endpoint("acct-0001", "clef-flash").unwrap(),
         "https://api.cloudflare.com/client/v4/accounts/acct-0001/ai/run/@cf/cloudflare/clef-flash"
     );
+    assert_eq!(
+        wire_model_name(DecisionProvider::Cloudflare, "@cf/cloudflare/clef-omni"),
+        "clef-omni"
+    );
+    assert_eq!(
+        portcullis::cloudflare_route_model("clef-omni"),
+        "@cf/cloudflare/clef-omni"
+    );
+    assert_eq!(
+        cloudflare_endpoint("acct-0001", "clef-omni").unwrap(),
+        "https://api.cloudflare.com/client/v4/accounts/acct-0001/ai/run/@cf/cloudflare/clef-omni"
+    );
     for (bad_acct, bad_model) in [
         ("", "clef"),
         ("../zones", "clef"),
@@ -3950,6 +3994,10 @@ fn pc35_provider_detection_and_wire_model_mapping() {
         ("acct-0001", "cloudflare/team#preview"),
         ("acct-0001", "cloudflare/team?x=1"),
         ("acct-0001", "cloudflare/"),
+        ("acct-0001", "cloudflare//clef"),
+        ("acct-0001", "cloudflare/clef/"),
+        ("acct-0001", "cloudflare/clef//flash"),
+        ("acct-0001", "cloudflare/clef/./flash"),
     ] {
         assert!(
             cloudflare_endpoint(bad_acct, bad_model).is_err(),
@@ -3972,6 +4020,39 @@ fn pc35_provider_detection_and_wire_model_mapping() {
         cloudflare_endpoint("acct-0001", "cloudflare/").unwrap_err().0,
         "the Cloudflare model route is empty, begins or ends with a slash, or carries an empty, dot, or disallowed segment"
     );
+}
+
+#[test]
+fn pc35_provider_from_name_answers_the_five_names_and_none_outside() {
+    use portcullis::DecisionProvider;
+
+    // from_name is the one road the binding's provider
+    // argument takes, so each of the five canonical names is
+    // asserted against its own family here, where a transposed
+    // arm would silently serve a Python caller another
+    // family's dialect, and one name outside the five answers
+    // None.
+    assert_eq!(
+        DecisionProvider::from_name("typesafe"),
+        Some(DecisionProvider::TypeSafe)
+    );
+    assert_eq!(
+        DecisionProvider::from_name("google"),
+        Some(DecisionProvider::Google)
+    );
+    assert_eq!(
+        DecisionProvider::from_name("openai"),
+        Some(DecisionProvider::OpenAi)
+    );
+    assert_eq!(
+        DecisionProvider::from_name("perplexity"),
+        Some(DecisionProvider::Perplexity)
+    );
+    assert_eq!(
+        DecisionProvider::from_name("cloudflare"),
+        Some(DecisionProvider::Cloudflare)
+    );
+    assert_eq!(DecisionProvider::from_name("gateway"), None);
 }
 
 #[test]
@@ -4147,6 +4228,64 @@ fn pc35_five_provider_request_and_reply_round_trips() {
     assert_eq!(model_field(&gg_abs_dec, "fallback"), &s("abstention"));
     assert_eq!(model_field(&gg_abs_dec, "risk_score"), &Value::Null);
 
+    // The weighted score's remaining arms and the window's
+    // edges, staged through the same Google road. The plain
+    // number array arm weights by enumeration index, and the
+    // object arm's window closes at sums of exactly 0.99 and
+    // exactly 1.01 and refuses the sums just outside them.
+    let google_risk_score = |raw: &str| -> Value {
+        let norm = normalize_provider_reply(
+            raw,
+            Some(DecisionProvider::Google),
+            Some("gemini-decision-1"),
+        )
+        .unwrap();
+        let dec = portcullis::evaluate_with_transport(
+            Some(&gg_policy),
+            None,
+            &shell_call(&["ls", "-la"]),
+            AT,
+            Some(&StubTransport::replying(&norm)),
+        );
+        model_field(&dec, "risk_score").clone()
+    };
+    let google_reply = |risk: &str| -> String {
+        format!(
+            "{{\"answers\":{{\"verdict\":{{\"choice\":\"deny\",\"probabilities\":{{\"allow\":0.05,\"deny\":0.88,\"escalate\":0.05,\"other\":0.02}}}},\"risk\":{{\"probabilities\":{risk}}}}}}}"
+        )
+    };
+    // Half the mass on level 7 and half on level 9 in a plain
+    // array records the weighted mean of 8.0 at the shifted
+    // 9.0 a reversed index weighting would read as 2.0.
+    assert_eq!(
+        google_risk_score(&google_reply("[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.5,0.0,0.5]")),
+        Value::Float(9.0)
+    );
+    assert_eq!(
+        google_risk_score(&google_reply(
+            "{\"0\":0.99,\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0,\"9\":0.0}"
+        )),
+        Value::Float(1.0)
+    );
+    assert_eq!(
+        google_risk_score(&google_reply(
+            "{\"0\":0.01,\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0,\"9\":1.0}"
+        )),
+        Value::Float(9.910891089108912)
+    );
+    assert_eq!(
+        google_risk_score(&google_reply(
+            "{\"0\":0.98,\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0,\"9\":0.0}"
+        )),
+        Value::Null
+    );
+    assert_eq!(
+        google_risk_score(&google_reply(
+            "{\"0\":0.02,\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0,\"9\":1.0}"
+        )),
+        Value::Null
+    );
+
     let gg_silent_norm = normalize_provider_reply(
         "{\"answers\":{}}",
         Some(DecisionProvider::Google),
@@ -4206,6 +4345,24 @@ fn pc35_five_provider_request_and_reply_round_trips() {
     assert_eq!(field(&oa_dec, "decision"), &s("allow"));
     assert_eq!(model_field(&oa_dec, "confidence"), &Value::Float(0.82));
     assert_eq!(model_field(&oa_dec, "risk_score"), &Value::Float(2.0));
+
+    // The window's lower edge on the labelled arm: ten labelled
+    // items carrying 0.99 on label 0 and 0.0 on the other nine
+    // record the weighted mean of 0.0 at the shifted 1.0.
+    let oa_edge_norm = normalize_provider_reply(
+        "{\"answers\":[{\"name\":\"verdict\",\"choice\":\"allow\",\"probabilities\":[{\"value\":\"allow\",\"probability\":0.9},{\"value\":\"deny\",\"probability\":0.04},{\"value\":\"escalate\",\"probability\":0.04},{\"value\":\"other\",\"probability\":0.02}]},{\"name\":\"risk\",\"probabilities\":[{\"value\":0,\"label\":\"0\",\"probability\":0.99},{\"value\":1,\"label\":\"1\",\"probability\":0.0},{\"value\":2,\"label\":\"2\",\"probability\":0.0},{\"value\":3,\"label\":\"3\",\"probability\":0.0},{\"value\":4,\"label\":\"4\",\"probability\":0.0},{\"value\":5,\"label\":\"5\",\"probability\":0.0},{\"value\":6,\"label\":\"6\",\"probability\":0.0},{\"value\":7,\"label\":\"7\",\"probability\":0.0},{\"value\":8,\"label\":\"8\",\"probability\":0.0},{\"value\":9,\"label\":\"9\",\"probability\":0.0}]}]}",
+        Some(DecisionProvider::OpenAi),
+        Some("gpt-6-luna"),
+    )
+    .unwrap();
+    let oa_edge_dec = portcullis::evaluate_with_transport(
+        Some(&oa_policy),
+        None,
+        &shell_call(&["ls", "-la"]),
+        AT,
+        Some(&StubTransport::replying(&oa_edge_norm)),
+    );
+    assert_eq!(model_field(&oa_edge_dec, "risk_score"), &Value::Float(1.0));
 
     let oa_abs_norm = normalize_provider_reply(
         "{\"answers\":[{\"name\":\"verdict\",\"choice\":\"other\",\"probabilities\":[{\"value\":\"allow\",\"probability\":0.1},{\"value\":\"deny\",\"probability\":0.1},{\"value\":\"escalate\",\"probability\":0.1},{\"value\":\"other\",\"probability\":0.7}]}]}",
@@ -4503,12 +4660,37 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
     let req_file = dir.join("req.json");
     std::fs::write(&req_file, &base_req).unwrap();
 
-    for (model_id, expected_provider) in [
-        ("jev-1.14.0", "typesafe"),
-        ("gemini-decision-1", "google"),
-        ("gpt-6-luna", "openai"),
-        ("pplx-decider-v1.3", "perplexity"),
-        ("clef", "cloudflare"),
+    for (model_id, expected_provider, expected_endpoint) in [
+        (
+            "jev-1.14.0",
+            "typesafe",
+            "https://api.typesafe.ai/v1/systemone",
+        ),
+        (
+            "gemini-decision-1",
+            "google",
+            "https://generativelanguage.googleapis.com/v1beta/decisions",
+        ),
+        (
+            "gpt-6-luna",
+            "openai",
+            "https://api.openai.com/v1/decisions",
+        ),
+        (
+            "pplx-decider-v1.3",
+            "perplexity",
+            "https://api.perplexity.ai/v1/decisions",
+        ),
+        (
+            "clef",
+            "cloudflare",
+            "https://api.cloudflare.com/client/v4/accounts/acct-test/ai/run/@cf/cloudflare/clef",
+        ),
+        (
+            "clef-omni",
+            "cloudflare",
+            "https://api.cloudflare.com/client/v4/accounts/acct-test/ai/run/@cf/cloudflare/clef-omni",
+        ),
     ] {
         let output = std::process::Command::new(py)
             .arg(&script)
@@ -4527,6 +4709,7 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
         );
         let parsed = strict_parse(&String::from_utf8_lossy(&output.stdout)).unwrap();
         assert_eq!(field(&parsed, "provider"), &s(expected_provider));
+        assert_eq!(field(&parsed, "endpoint"), &s(expected_endpoint));
         let script_wire = String::from_utf8(canonical(field(&parsed, "wire_request"))).unwrap();
         let mut req_for_rust = strict_parse(&base_req).unwrap();
         if let Value::Object(pairs) = &mut req_for_rust {
@@ -4643,4 +4826,129 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
         ))),
     );
     assert_eq!(model_field(&arr_dec, "fallback"), &s("silence"));
+
+    // The script's own probability window, driven on the
+    // offline road: a reply whose risk probabilities sum to
+    // exactly 0.99 normalizes with a risk score, and a reply
+    // summing to 0.98 normalizes with no risk answer.
+    let edge_reply = dir.join("edge.json");
+    std::fs::write(
+        &edge_reply,
+        "{\"answers\":{\"verdict\":{\"choice\":\"deny\",\"probabilities\":{\"allow\":0.05,\"deny\":0.88,\"escalate\":0.05,\"other\":0.02}},\"risk\":{\"probabilities\":{\"0\":0.99,\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0,\"9\":0.0}}}}",
+    )
+    .unwrap();
+    let edge_out = std::process::Command::new(py)
+        .arg(&script)
+        .arg("--input")
+        .arg(&req_file)
+        .arg("--offline-reply")
+        .arg(&edge_reply)
+        .output()
+        .unwrap();
+    assert!(edge_out.status.success());
+    let edge_parsed = strict_parse(&String::from_utf8_lossy(&edge_out.stdout)).unwrap();
+    let edge_risk = field(&edge_parsed, "answers")
+        .get("risk")
+        .expect("the 0.99 reply carries no risk answer");
+    assert_eq!(field(edge_risk, "score"), &Value::Float(0.0));
+
+    let below_reply = dir.join("below.json");
+    std::fs::write(
+        &below_reply,
+        "{\"answers\":{\"verdict\":{\"choice\":\"deny\",\"probabilities\":{\"allow\":0.05,\"deny\":0.88,\"escalate\":0.05,\"other\":0.02}},\"risk\":{\"probabilities\":{\"0\":0.98,\"1\":0.0,\"2\":0.0,\"3\":0.0,\"4\":0.0,\"5\":0.0,\"6\":0.0,\"7\":0.0,\"8\":0.0,\"9\":0.0}}}}",
+    )
+    .unwrap();
+    let below_out = std::process::Command::new(py)
+        .arg(&script)
+        .arg("--input")
+        .arg(&req_file)
+        .arg("--offline-reply")
+        .arg(&below_reply)
+        .output()
+        .unwrap();
+    assert!(below_out.status.success());
+    let below_parsed = strict_parse(&String::from_utf8_lossy(&below_out.stdout)).unwrap();
+    assert!(
+        field(&below_parsed, "answers").get("risk").is_none(),
+        "the 0.98 reply carries a risk answer: {}",
+        String::from_utf8_lossy(&below_out.stdout)
+    );
+
+    // The standard input road: the request document written to
+    // the script's standard input with no --input answers with
+    // the provider, endpoint, and wire request the file drive
+    // of the same model printed above.
+    {
+        use std::io::Write as _;
+        let mut child = std::process::Command::new(py)
+            .arg(&script)
+            .arg("--dry-run")
+            .arg("--model")
+            .arg("jev-1.14.0")
+            .env("CLOUDFLARE_ACCOUNT_ID", "acct-test")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(base_req.as_bytes())
+            .unwrap();
+        let stdin_out = child.wait_with_output().unwrap();
+        assert!(
+            stdin_out.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&stdin_out.stderr)
+        );
+        let stdin_parsed = strict_parse(&String::from_utf8_lossy(&stdin_out.stdout)).unwrap();
+        assert_eq!(field(&stdin_parsed, "provider"), &s("typesafe"));
+        assert_eq!(
+            field(&stdin_parsed, "endpoint"),
+            &s("https://api.typesafe.ai/v1/systemone")
+        );
+        let stdin_wire =
+            String::from_utf8(canonical(field(&stdin_parsed, "wire_request"))).unwrap();
+        let mut req_for_rust = strict_parse(&base_req).unwrap();
+        if let Value::Object(pairs) = &mut req_for_rust {
+            for (k, v) in pairs.iter_mut() {
+                if k == "model" {
+                    *v = s("jev-1.14.0");
+                }
+            }
+        }
+        let rust_wire = portcullis::format_provider_request(
+            &String::from_utf8(canonical(&req_for_rust)).unwrap(),
+            None,
+        )
+        .unwrap();
+        assert_eq!(stdin_wire, rust_wire);
+    }
+
+    // The provider override: --provider google beside the
+    // jev-1.13.0 request prints provider google and the wire
+    // request in the Google form, the input field standing
+    // where the TypeSafe form carries state.
+    let override_out = std::process::Command::new(py)
+        .arg(&script)
+        .arg("--dry-run")
+        .arg("--input")
+        .arg(&req_file)
+        .arg("--model")
+        .arg("jev-1.13.0")
+        .arg("--provider")
+        .arg("google")
+        .output()
+        .unwrap();
+    assert!(
+        override_out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&override_out.stderr)
+    );
+    let override_parsed = strict_parse(&String::from_utf8_lossy(&override_out.stdout)).unwrap();
+    assert_eq!(field(&override_parsed, "provider"), &s("google"));
+    let override_wire = field(&override_parsed, "wire_request");
+    assert!(override_wire.get("input").is_some());
+    assert!(override_wire.get("state").is_none());
 }
