@@ -425,9 +425,9 @@ fn readme_install_avoids_third_party_bare_names_and_links_guides() {
     assert_sanitized(&readme_path, &readme);
 
     for required in [
-        "cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.0 --bin portcullis",
-        "https://github.com/david-engelmann/portcullis/releases/tag/v0.2.0",
-        "pip install \"git+https://github.com/david-engelmann/portcullis.git@v0.2.0\"",
+        "cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.1 --bin portcullis",
+        "https://github.com/david-engelmann/portcullis/releases/tag/v0.2.1",
+        "pip install \"git+https://github.com/david-engelmann/portcullis.git@v0.2.1\"",
         "cargo install --path . --bin portcullis",
         "[docs/GUIDE.md](docs/GUIDE.md)",
         "[examples/policies/coding_agent_policy.json](examples/policies/coding_agent_policy.json)",
