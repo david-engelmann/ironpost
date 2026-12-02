@@ -31,6 +31,7 @@ const LOG_USAGE: &str = "usage: portcullis log [-h] --log LOG";
 const AUDIT_USAGE: &str = "usage: portcullis audit [-h] --log LOG --sample SAMPLE";
 const CHECK_HELP: &str = "The judge command is an external program the check command consults for a call the policy refers. It runs through the system shell, so the value may name a program together with its arguments. It receives the request document on its standard input as one canonical line and answers with the reply body on its standard output, under a timeout of thirty seconds the library fixes. With no judge command configured, every referred call is decided on the no transport fallback.";
 const AUDIT_HELP: &str = "The audit ranks recorded calls by their recorded scores and decides nothing. It reads the audit log whole and prints one report naming the count of each class of record and the sample of the highest ranked allows the named size asks for.";
+const LOG_HELP: &str = "The log command prints the records of one audit log back, one canonical line for each record, after verifying every line as a decision record, and it decides nothing. A log that does not read back whole is refused as corruption naming the line that fails.";
 
 /// Report one error line on standard error. The write is
 /// fallible and its failure is swallowed, because the error
@@ -82,6 +83,9 @@ fn print_help(command: &str, usage: &str) -> std::io::Result<()> {
     }
     if command == "audit" {
         print_line(AUDIT_HELP)?;
+    }
+    if command == "log" {
+        print_line(LOG_HELP)?;
     }
     Ok(())
 }
@@ -142,6 +146,21 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (year, month as u32, day as u32)
 }
 
+/// The call loader's read refusal for a call read from
+/// standard input, taking the failure's detail.
+fn call_document_cannot_be_read(detail: &dyn std::fmt::Display) -> CallerError {
+    CallerError(format!("the call document cannot be read, {detail}"))
+}
+
+/// The call loader's read refusal for a call read from a
+/// file, taking the path and the failure's detail.
+fn call_document_at_cannot_be_read(path: &PathBuf, detail: &dyn std::fmt::Display) -> CallerError {
+    CallerError(format!(
+        "the call document at {} cannot be read, {detail}",
+        path.display()
+    ))
+}
+
 fn read_call_text(path: &Option<PathBuf>) -> Result<String, CallerError> {
     match path {
         None => {
@@ -149,37 +168,33 @@ fn read_call_text(path: &Option<PathBuf>) -> Result<String, CallerError> {
             match std::io::stdin().lock().read_to_end(&mut bytes) {
                 Ok(_) => {}
                 Err(exc) => {
-                    return Err(CallerError(format!(
-                        "the call document cannot be read, {exc}"
-                    )));
+                    return Err(call_document_cannot_be_read(&exc));
                 }
             }
             match String::from_utf8(bytes) {
                 Ok(text) => Ok(text),
-                Err(exc) => Err(CallerError(format!(
-                    "the call document cannot be read, {exc}"
-                ))),
+                Err(exc) => Err(call_document_cannot_be_read(&exc)),
             }
         }
         Some(path) => {
             let bytes = match std::fs::read(path) {
                 Ok(bytes) => bytes,
                 Err(exc) => {
-                    return Err(CallerError(format!(
-                        "the call document at {} cannot be read, {exc}",
-                        path.display()
-                    )));
+                    return Err(call_document_at_cannot_be_read(path, &exc));
                 }
             };
             match String::from_utf8(bytes) {
                 Ok(text) => Ok(text),
-                Err(exc) => Err(CallerError(format!(
-                    "the call document at {} cannot be read, {exc}",
-                    path.display()
-                ))),
+                Err(exc) => Err(call_document_at_cannot_be_read(path, &exc)),
             }
         }
     }
+}
+
+/// The policy loader's read refusal, taking the path and
+/// the failure's detail.
+fn policy_at_cannot_be_read(path: &PathBuf, detail: &dyn std::fmt::Display) -> String {
+    format!("the policy at {} cannot be read, {detail}", path.display())
 }
 
 /// The loaded policy and a load failure detail, one of them None.
@@ -187,25 +202,13 @@ fn load_policy_file(path: &PathBuf) -> (Option<Policy>, Option<String>) {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(exc) => {
-            return (
-                None,
-                Some(format!(
-                    "the policy at {} cannot be read, {exc}",
-                    path.display()
-                )),
-            );
+            return (None, Some(policy_at_cannot_be_read(path, &exc)));
         }
     };
     let text = match String::from_utf8(bytes) {
         Ok(text) => text,
         Err(exc) => {
-            return (
-                None,
-                Some(format!(
-                    "the policy at {} cannot be read, {exc}",
-                    path.display()
-                )),
-            );
+            return (None, Some(policy_at_cannot_be_read(path, &exc)));
         }
     };
     let document = match strict_parse(&text) {
@@ -375,6 +378,18 @@ fn split_inline(token: &OsString) -> (String, Option<OsString>) {
     }
 }
 
+/// The parsers' refusal for a token no option admits,
+/// taking the token text.
+fn unrecognized_arguments(token: &str) -> String {
+    format!("unrecognized arguments: {token}")
+}
+
+/// The parsers' refusal for an option whose value does
+/// not stand, taking the option.
+fn expected_one_argument(option: &str) -> String {
+    format!("argument {option}: expected one argument")
+}
+
 /// Match one long option name against the known options of a
 /// subcommand, accepting an unambiguous prefix as the Python
 /// parser accepts it.
@@ -391,7 +406,7 @@ fn match_long_option<'a>(
         .collect();
     match matches.len() {
         1 => Ok(matches[0]),
-        0 => Err(format!("unrecognized arguments: {error_token}")),
+        0 => Err(unrecognized_arguments(error_token)),
         _ => Err(format!("ambiguous option: {error_token}")),
     }
 }
@@ -512,15 +527,12 @@ fn parse_subcommand(command: &str, args: &[OsString]) -> Result<ParsedArgs, (Str
                         Some(value) => {
                             let value_text = value.to_string_lossy();
                             if reads_as_option(value_text.as_ref()) {
-                                return Err((
-                                    format!("argument {option}: expected one argument"),
-                                    2,
-                                ));
+                                return Err((expected_one_argument(option), 2));
                             }
                             PathBuf::from(value)
                         }
                         None => {
-                            return Err((format!("argument {option}: expected one argument"), 2));
+                            return Err((expected_one_argument(option), 2));
                         }
                     }
                 }
@@ -557,12 +569,12 @@ fn parse_subcommand(command: &str, args: &[OsString]) -> Result<ParsedArgs, (Str
             && token_text != "-"
             && !reads_as_positional(&token_text)
         {
-            return Err((format!("unrecognized arguments: {token_text}"), 2));
+            return Err((unrecognized_arguments(&token_text), 2));
         }
         if command == "check" && parsed.call.is_none() {
             parsed.call = Some(PathBuf::from(token));
         } else {
-            return Err((format!("unrecognized arguments: {token_text}"), 2));
+            return Err((unrecognized_arguments(&token_text), 2));
         }
         index += 1;
     }
@@ -605,7 +617,7 @@ fn run() -> i32 {
         if let Some(extra) = args.get(1) {
             return arg_error(
                 MAIN_USAGE,
-                &format!("unrecognized arguments: {}", extra.to_string_lossy()),
+                &unrecognized_arguments(&extra.to_string_lossy()),
             );
         }
         if print_line(&format!("portcullis {}", env!("CARGO_PKG_VERSION"))).is_err() {
@@ -629,7 +641,7 @@ fn run() -> i32 {
             if let Some(extra) = args.get(1) {
                 return arg_error(
                     MAIN_USAGE,
-                    &format!("unrecognized arguments: {}", extra.to_string_lossy()),
+                    &unrecognized_arguments(&extra.to_string_lossy()),
                 );
             }
             if print_line(&format!("portcullis {}", env!("CARGO_PKG_VERSION"))).is_err() {
