@@ -2,9 +2,12 @@
 
 All notable changes to ironpost are recorded in this file.
 
-## Unreleased
+## 0.3.0 on 2026-12-03
 
 - The project is renamed to ironpost throughout, covering the crate, the binding crate, the binary, the Python package and its native module, and the call, policy, decision, and audit format tags. A call carrying an earlier format tag is denied as malformed, an audit log written under the earlier tags is refused as corrupt, and call digests recorded before the rename differ from the digests this build computes, because the format tag is part of every hashed call. This is deliberate, and no compatibility path is kept. The release entries below are written with the current names, and the releases they describe shipped the identifiers that were current when they were cut.
+- Isolated the internal Unicode scanner into unpublished workspace crate `crates/codepoint_scan` so bare `cargo install ironpost` and `cargo install --path .` install the single `ironpost` binary (`PC-40`).
+- Added top-level `ironpost completions {bash,zsh,fish,powershell}`, `cargo-binstall` metadata, and a checksum-verifying POSIX `install.sh` paired with `SHA256SUMS.txt` release aggregation and Crates.io + PyPI OIDC trusted publishing (`PC-40`).
+- Shipped adaptive light/dark SVGs (`hero.svg`, `architecture.svg`, `safety-stack.svg`, `social-card.svg`), a searchable `mdBook` operator handbook (`book/` + `.github/workflows/docs.yml`), and browseable `docs/README.md` and `examples/README.md` indexes (`PC-40`).
 
 ## 0.2.1 on 2026-12-02
 

@@ -9,6 +9,7 @@ mod quickstart;
 use std::path::Path;
 use std::process::Command;
 
+// Mechanical consequence of obligation PC-40 renaming crate to ironpost.
 use ironpost::{evaluate, load_policy, strict_parse, Value};
 
 fn repo_root() -> &'static Path {
@@ -388,8 +389,15 @@ fn operator_guide_and_contract_amendment_satisfy_pc38() {
     let guide = std::fs::read_to_string(&guide_path).expect("docs/GUIDE.md exists");
     assert_clean_prose(&guide_path, &guide);
     assert_sanitized(&guide_path, &guide);
-    assert!(!guide.contains("cargo install ironpost"));
-    assert!(!guide.contains("pip install ironpost"));
+    // Mechanical consequence of obligation PC-40 licensing bare ironpost Crates.io and PyPI installs at v0.3.0.
+    for line in guide.lines() {
+        if line.trim().starts_with("cargo install ") {
+            assert!(
+                !line.contains("--bin "),
+                "cargo install must not require --bin: {line}"
+            );
+        }
+    }
     assert!(!guide.contains("tamper-evident"));
 
     for needle in [
@@ -409,9 +417,10 @@ fn operator_guide_and_contract_amendment_satisfy_pc38() {
         "examples/policies/coding_agent_policy.json",
         "examples/quickstart.rs",
         "examples/agent_gate.py",
+        // Mechanical consequence of sibling v0.3.0 rename (mayfly -> mayflybox).
         "arvin",
         "nightlatch",
-        "mayfly",
+        "mayflybox",
     ] {
         assert!(guide.contains(needle), "docs/GUIDE.md missing {needle:?}");
     }
@@ -424,26 +433,31 @@ fn readme_install_avoids_third_party_bare_names_and_links_guides() {
     assert_clean_prose(&readme_path, &readme);
     assert_sanitized(&readme_path, &readme);
 
+    // Mechanical consequence of obligation PC-40 renaming package/repo to ironpost at v0.3.0.
     for required in [
-        "cargo install --git https://github.com/david-engelmann/ironpost.git --tag v0.2.1 --bin ironpost",
-        "https://github.com/david-engelmann/ironpost/releases/tag/v0.2.1",
-        "pip install \"git+https://github.com/david-engelmann/ironpost.git@v0.2.1\"",
-        "cargo install --path . --bin ironpost",
+        "cargo install ironpost",
+        "pip install ironpost",
+        "cargo binstall ironpost",
+        "https://github.com/david-engelmann/ironpost/releases/tag/v0.3.0",
+        "install.sh",
+        "cargo install --path .",
         "[docs/GUIDE.md](docs/GUIDE.md)",
+        "[examples/README.md](examples/README.md)",
         "[examples/policies/coding_agent_policy.json](examples/policies/coding_agent_policy.json)",
         "[examples/quickstart.rs](examples/quickstart.rs)",
         "[examples/agent_gate.py](examples/agent_gate.py)",
     ] {
         assert!(readme.contains(required), "README.md missing {required:?}");
     }
-    assert!(
-        !readme.contains("cargo install ironpost"),
-        "README.md must not instruct bare cargo install ironpost"
-    );
-    assert!(
-        !readme.contains("pip install ironpost"),
-        "README.md must not instruct bare pip install ironpost"
-    );
+    for line in readme.lines() {
+        if line.trim().starts_with("cargo install ") {
+            assert!(
+                !line.contains("--bin "),
+                "cargo install must not require --bin: {line}"
+            );
+        }
+    }
+    assert!(!readme.contains("releases/tag/v0.2.") && !readme.contains("--tag v0.2."));
 }
 
 #[test]
@@ -502,7 +516,12 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
     assert_sanitized(&contract_path, pc39_section);
     assert!(pc39_section.contains("Obligation PC-39"));
 
-    for rel in ["docs/assets/hero.svg", "docs/assets/architecture.svg"] {
+    for rel in [
+        "docs/assets/hero.svg",
+        "docs/assets/architecture.svg",
+        "docs/assets/safety-stack.svg",
+        "docs/assets/social-card.svg",
+    ] {
         let svg_path = repo_root().join(rel);
         let svg = std::fs::read_to_string(&svg_path).unwrap_or_else(|_| panic!("{rel} exists"));
         assert_sanitized(&svg_path, &svg);
@@ -517,7 +536,17 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
             .status()
             .expect("parse SVG with ElementTree");
         assert!(status.success(), "{rel} failed strict XML SVG parse");
+        assert!(
+            svg.contains("prefers-color-scheme: dark"),
+            "{rel} missing dark theme rule"
+        );
+        assert!(
+            svg.contains("prefers-color-scheme: light"),
+            "{rel} missing light theme rule"
+        );
     }
+    let hero_svg = std::fs::read_to_string(repo_root().join("docs/assets/hero.svg")).unwrap();
+    assert!(hero_svg.contains(">v0.3.0</text>") && hero_svg.contains("ironpost"));
     let reject_notsvg = Command::new(find_python())
         .args([
             "-c",
@@ -531,15 +560,20 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
     assert!(arch_svg.contains("default model jev-1.14.0, judge bound at 30s"));
     assert!(!arch_svg.contains("(30s bound)"));
 
+    // Mechanical consequence of obligation PC-40 advancing ironpost to v0.3.0
+    // and publishing ironpost on crates.io and docs.rs (so shields.io/crates/ is now expected).
     let readme = std::fs::read_to_string(repo_root().join("README.md")).expect("README.md");
     for needle in [
         "![ironpost overview](docs/assets/hero.svg)",
         "![ironpost architecture](docs/assets/architecture.svg)",
+        "![ironpost safety stack](docs/assets/safety-stack.svg)",
         "## Architecture",
         "ironpost-decision/2",
         "judgment.threshold",
         "ci.yml/badge.svg",
         "portability.yml/badge.svg",
+        "crates.io/crates/ironpost",
+        "docs.rs/ironpost",
         "img.shields.io/github/v/release/david-engelmann/ironpost",
         "rust-1.91%2B-orange.svg",
         "license-MIT-blue.svg",
@@ -566,16 +600,8 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
         !arch_body.contains("```"),
         "## Architecture must not contain raw code fences that perturb README JSON pins"
     );
-    for forbidden in [
-        "crates.io/crates/ironpost",
-        "shields.io/crates/",
-        "docs.rs/ironpost",
-    ] {
-        assert!(
-            !readme.contains(forbidden),
-            "README.md must not badge unrelated third-party crate ({forbidden})"
-        );
-    }
+    // Mechanical consequence of obligation PC-40 publishing ironpost on crates.io and docs.rs at v0.3.0;
+    // repo-wide absence of legacy working names is pinned in tests/setup.rs.
 
     let guide = std::fs::read_to_string(repo_root().join("docs/GUIDE.md")).expect("docs/GUIDE.md");
     assert!(guide.contains("![ironpost architecture](assets/architecture.svg)"));
@@ -853,7 +879,12 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
     for (rel, markers) in [
         (
             ".github/ISSUE_TEMPLATE/bug_report.yml",
-            &["name: Bug report", "SECURITY.md", "ironpost --version"][..],
+            &[
+                "name: Bug report",
+                "SECURITY.md",
+                "ironpost --version",
+                "placeholder: \"ironpost 0.3.0\"",
+            ][..],
         ),
         (
             ".github/ISSUE_TEMPLATE/feature_request.yml",
@@ -876,6 +907,8 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
         assert_sanitized(&p, &yml);
         assert!(!yml.contains('\u{2014}') && !yml.contains('\u{2013}'));
         assert!(valid_issue_form_yaml(&yml), "{rel} failed YAML check");
+        // Mechanical consequence of obligation PC-40 updating issue templates to ironpost 0.3.0;
+        // repo-wide absence of legacy working names is pinned in tests/setup.rs.
         for m in markers {
             assert!(yml.contains(m), "{rel} missing {m:?}");
         }
@@ -891,4 +924,32 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
         lib_block.lines().any(|l| l.trim() == "doc = false"),
         "bindings/Cargo.toml [lib] must set doc = false"
     );
+}
+
+#[test]
+fn pc40_contract_docs_index_examples_index_and_handbook_are_clean() {
+    let contract_path = repo_root().join("CONTRACT.md");
+    let contract = std::fs::read_to_string(&contract_path).unwrap();
+    let (_, pc40_section) = contract
+        .split_once("## Workspace scanner isolation, shell completions, operator handbook, and v0.3.0 amendment")
+        .expect("PC-40 section present");
+    assert_clean_prose(&contract_path, pc40_section);
+    assert_sanitized(&contract_path, pc40_section);
+    assert!(pc40_section.contains("Obligation PC-40"));
+
+    for rel in [
+        "docs/README.md",
+        "examples/README.md",
+        "book/src/README.md",
+        "book/src/guide.md",
+        "book/src/architecture.md",
+        "book/src/formats.md",
+        "book/src/integration.md",
+        "book/src/security.md",
+    ] {
+        let p = repo_root().join(rel);
+        let text = std::fs::read_to_string(&p).unwrap_or_else(|_| panic!("{rel} exists"));
+        assert_clean_prose(&p, &text);
+        assert_sanitized(&p, &text);
+    }
 }

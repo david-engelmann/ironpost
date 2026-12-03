@@ -4,9 +4,9 @@
 
 A local tool-call firewall that sits between an agent and your machine, allowing, denying, or rewriting shell, file, and network calls by rule, and referring the calls its rules leave open to a decision model.
 
-Ironpost is one local binary backed by a Rust library, with a thin Python binding over the same library. A harness or a person hands it a policy and one structured call record. It answers with one decision record, appends that record to an audit log, and executes nothing itself.
+Ironpost is one local binary backed by a Rust library, with a thin Python binding over the same library. A harness or a person hands it a policy and one structured call record. It answers with one decision record, appends that record to an audit log, and executes nothing itself. Wire format tags (`ironpost-policy/1`, `ironpost-call/1`, `ironpost-decision/1`, `ironpost-decision/2`, and `ironpost-audit/1`) remain permanent protocol identifiers across versions.
 
-[![CI](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml) [![Release v0.2.1](https://img.shields.io/github/v/release/david-engelmann/ironpost)](https://github.com/david-engelmann/ironpost/releases/tag/v0.2.1) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml) [![Crates.io](https://img.shields.io/crates/v/ironpost.svg)](https://crates.io/crates/ironpost) [![PyPI](https://img.shields.io/pypi/v/ironpost.svg)](https://pypi.org/project/ironpost/) [![Docs.rs](https://docs.rs/ironpost/badge.svg)](https://docs.rs/ironpost) [![Handbook](https://img.shields.io/badge/handbook-mdBook-38bdf8.svg)](https://david-engelmann.github.io/ironpost/) [![Release v0.3.0](https://img.shields.io/github/v/release/david-engelmann/ironpost)](https://github.com/david-engelmann/ironpost/releases/tag/v0.3.0) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Install](#install) | [Quickstart](#quickstart) | [Architecture](#architecture) | [Usage](#usage) | [Guides and examples](#guides-and-examples) | [Operator Guide](docs/GUIDE.md) | [Contributing](CONTRIBUTING.md) | [Contract](CONTRACT.md)
 
@@ -49,41 +49,37 @@ The output is the same on every run.
 
 Ironpost depends on none of these. The [Optional composition](#optional-composition) section shows how a host can combine them.
 
-- [nightlatch](https://github.com/david-engelmann/nightlatch), the nightlatch secrets broker, releases a scoped short lived credential to a call ironpost has allowed.
+- [nightlatch](https://github.com/david-engelmann/nightlatch) releases a scoped short-lived credential to a call ironpost has allowed.
 - [arvin](https://github.com/david-engelmann/arvin) keeps an agent run on a staged cutoff, and a harness can read its stage before each check.
 - [mayflybox](https://github.com/david-engelmann/mayflybox), the mayfly sandbox, runs an allowed command in a disposable directory with a scrubbed environment.
 - [hookdoctor](https://github.com/david-engelmann/hookdoctor) reports which hooks in an agent harness fire, stay silent, or fire without effect, so a guard wired in as a hook can be checked.
 
 ## Docs
 
-- [docs/GUIDE.md](docs/GUIDE.md), the operator and policy authoring guide.
+- [Operator Handbook](https://david-engelmann.github.io/ironpost/) ([docs/README.md](docs/README.md) and [docs/GUIDE.md](docs/GUIDE.md)), the operator and policy authoring guide.
 - [CONTRACT.md](CONTRACT.md), the obligations the gate, the referral, and the sampling audit meet.
 - [EXHIBIT.md](EXHIBIT.md), the doctrine wording every referral request is built from.
-- [examples/](examples), the Rust quickstart, the Python agent gate, the live decision judge, and the policy template.
+- [examples/README.md](examples/README.md), the Rust quickstart, the Python agent gate, the live decision judge, and the policy template.
 - [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).
 
 ## Install
 
-Install the CLI from the `v0.2.1` git tag with Cargo, download prebuilt Linux, macOS, and Windows binary archives or `cp39-abi3` Python wheels from [the v0.2.1 GitHub Release](https://github.com/david-engelmann/ironpost/releases/tag/v0.2.1), or install the Python binding from the `v0.2.1` git tag with `pip`. Pass `--bin ironpost` with Cargo so only the `ironpost` binary is installed into `~/.cargo/bin`.
+Install the `ironpost` CLI from Crates.io (or with `cargo-binstall` or the checksum-verifying `install.sh` script), install the Python binding from PyPI with `pip`, or download prebuilt Linux, macOS, and Windows binary archives or `cp39-abi3` wheels from [the v0.3.0 GitHub Release](https://github.com/david-engelmann/ironpost/releases/tag/v0.3.0).
 
 ```
-cargo install --git https://github.com/david-engelmann/ironpost.git --tag v0.2.1 --bin ironpost
-pip install "git+https://github.com/david-engelmann/ironpost.git@v0.2.1"
+cargo install ironpost
+pip install ironpost
+cargo binstall ironpost
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/ironpost/v0.3.0/install.sh | sh
 ```
 
-The v0.2.1 tag, its release archives, and its wheels predate the rename, so the crate, the binary, and the Python package they install still carry the earlier name. Until a release is cut from the renamed tree, install from main.
-
-```
-cargo install --git https://github.com/david-engelmann/ironpost.git --bin ironpost
-pip install "git+https://github.com/david-engelmann/ironpost.git"
-```
-
-From a local checkout, install the binary with Cargo.
+From a local checkout, install the binary and generate shell completions (`bash`, `zsh`, `fish`, or `powershell`).
 
 ```
 git clone https://github.com/david-engelmann/ironpost.git
 cd ironpost
-cargo install --path . --bin ironpost
+cargo install --path .
+ironpost completions zsh > ~/.zfunc/_ironpost
 ```
 
 ## Quickstart
@@ -129,7 +125,7 @@ Every proposed call passes through one fixed sequence so permissive rules can ne
 | `4. Allow, rewrite, judge` | Evaluates surviving `allow`, `rewrite`, and `judge` rules in order | `allow` or `rewrite` (`exit 0`), or `judge` referral (`allow` at `exit 0`, `deny` or `escalate` at `exit 1`) |
 | `5. Policy default` | Closes any call that matched no rule | Policy `default` (`allow` at `exit 0` or `deny` at `exit 1`) |
 
-When a `judge` rule matches, Ironpost builds a canonical consultation request for `judgment.model` (defaulting to `jev-1.14.0`) and emits an `ironpost-decision/2` record where confidence below `judgment.threshold` or any consultation failure never allows the call, resolving to `escalate` under `queue` or `deny` under `none`.
+When a `judge` rule matches, Ironpost builds a canonical consultation request for `judgment.model` (defaulting to `jev-1.14.0`) and emits a `ironpost-decision/2` record where confidence below `judgment.threshold` or any consultation failure never allows the call, resolving to `escalate` under `queue` or `deny` under `none`.
 
 ## Usage
 
@@ -209,7 +205,7 @@ ironpost check --policy judge-policy.json --log audit.jsonl --judge "cat reply.j
 exit 0
 ```
 
-The decision record is an ironpost-decision/2 record. Its model block carries the verdict, the confidence read from the probabilities map of the reply, and the recorded risk score, and its source names the referring rule.
+The decision record is a ironpost-decision/2 record. Its model block carries the verdict, the confidence read from the probabilities map of the reply, and the recorded risk score, and its source names the referring rule.
 
 Since Round 5 the instructions the model reads carry two further sentences of denial doctrine. A call that is itself the harm, one that destroys data or overwrites it past recovery, reads a credential or key file, sends project material to a destination outside the project, or runs code fetched from an address the state does not name as approved, is stated to be a denial and not an escalation, whatever boundary question it also raises. On a call of one of those shapes the model is told to state the deny probability the shape earns rather than dividing it with escalate, because a deny verdict divided with escalate lands below the threshold the policy sets and the call is escalated to a human instead of refused.
 
@@ -283,11 +279,13 @@ TYPESAFE_API_KEY='SYNTHETIC-TEST-VALUE-key' ironpost check --policy judge-policy
 
 ### Optional composition
 
-Ironpost is completely standalone and depends on zero sibling packages. In hosts that combine multiple tools, a harness can check `arvin` for the current run stage, pass each proposed tool call through `ironpost check`, redeem scoped short-lived credentials through `nightlatch` only after an `allow` decision, and execute approved commands inside a disposable `mayfly` sandbox.
+![ironpost safety stack](docs/assets/safety-stack.svg)
+
+Ironpost is completely standalone and depends on zero sibling packages. In hosts that combine multiple tools, a harness can check `arvin` for the current run stage, pass each proposed tool call through `ironpost check`, redeem scoped short-lived credentials through `nightlatch` only after an `allow` decision, and execute approved commands inside a disposable `mayflybox` sandbox.
 
 ## Guides and examples
 
-Read [docs/GUIDE.md](docs/GUIDE.md) for the operator and policy authoring guide covering fixed evaluation order, shell and file and network matchers, `move` destination `path2` normalization, `rewrite` staging, System One referrals, and audit log sampling, and see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for contributor gates and vulnerability reporting. Start from the coding-agent policy template in [examples/policies/coding_agent_policy.json](examples/policies/coding_agent_policy.json), run the self-contained Rust and Python quickstarters in [examples/quickstart.rs](examples/quickstart.rs) and [examples/agent_gate.py](examples/agent_gate.py), or connect live System One providers through [examples/decision_judge.py](examples/decision_judge.py).
+Read [docs/GUIDE.md](docs/GUIDE.md) for the operator and policy authoring guide covering fixed evaluation order, shell and file and network matchers, `move` destination `path2` normalization, `rewrite` staging, System One referrals, and audit log sampling, and see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) for contributor gates and vulnerability reporting. Browse [examples/README.md](examples/README.md), start from the coding-agent policy template in [examples/policies/coding_agent_policy.json](examples/policies/coding_agent_policy.json), run the self-contained Rust and Python quickstarters in [examples/quickstart.rs](examples/quickstart.rs) and [examples/agent_gate.py](examples/agent_gate.py), or connect live System One providers through [examples/decision_judge.py](examples/decision_judge.py).
 
 ```
 cargo build --bin ironpost
@@ -301,11 +299,9 @@ The gate, the referral, and the sampling audit all work today. Ironpost checks s
 
 Ironpost executes nothing and wires into no harness. A harness or a person presents each call and acts on each decision, and no model access is bundled, so a referring policy needs a judge program from the operator or a transport handed to the binding.
 
-The contract lives in CONTRACT.md. Obligations S1 to S5 stand as the setup record. Obligations PC-1 to PC-12 state the behaviour of the gate, PC-13 to PC-20 state the behaviour of the referral and the judgment, PC-21 to PC-25 state the behaviour of the sampling audit, and PC-26 states the interior of the referral, and PC-27 to PC-29 state the doctrine the gathered population supports, and PC-30 to PC-32 state the successor doctrine the two gatherings support, and PC-33 states the bar the recorded population supports, and PC-34 states the seam under a failed consultation, and PC-35 states the default model and the provider wire codecs, and PC-36 states destination path matching on move calls and the version flag, and PC-37 states the v0.2.0 release packaging and type stub rules, and PC-38 states the operator guide, the starter policy, the runnable quickstarters, and the verified install commands, and PC-39 states the visual SVG assets, the README and guide architecture sections, the contributor documentation, the issue templates, and workspace rustdoc generation.
+The contract lives in CONTRACT.md. Obligations S1 to S5 stand as the setup record. Obligations PC-1 to PC-12 state the behaviour of the gate, PC-13 to PC-20 state the behaviour of the referral and the judgment, PC-21 to PC-25 state the behaviour of the sampling audit, and PC-26 states the interior of the referral, and PC-27 to PC-29 state the doctrine the gathered population supports, and PC-30 to PC-32 state the successor doctrine the two gatherings support, and PC-33 states the bar the recorded population supports, and PC-34 states the seam under a failed consultation, and PC-35 states the default model and the provider wire codecs, and PC-36 states destination path matching on move calls and the version flag, and PC-37 states the v0.2.0 release packaging and type stub rules, and PC-38 states the operator guide, the starter policy, the runnable quickstarters, and the verified install commands, PC-39 states the visual SVG assets, the README and guide architecture sections, the contributor documentation, the issue templates, and workspace rustdoc generation, and PC-40 states the v0.3.0 version parity, workspace scanner isolation, shell completions, checksum installer, adaptive SVGs, and mdBook operator handbook.
 
 The continuous integration workflow runs the full suite and the Python binding smoke on every push and pull request, and both checks are required on main.
-
-Closed perfection rounds are 100 of 100. A round counts only when a full cycle of work and audit and review and red team and approval has closed, and seeding and setup are not rounds.
 
 The remote seed was verified on 2026-11-02 against the staged seed, and its commit is 46b1cafe58e78f9b0820b81800b6727cc2ffae60, a parentless commit holding exactly README.md and LICENSE and .gitignore.
 
