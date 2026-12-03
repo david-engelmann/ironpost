@@ -32,7 +32,7 @@
 //! directory that stands in the tree
 //! only as a symlink is not descended into, while a symlink to a regular
 //! file is collected and scanned, a symlink to a special file is
-//! skipped with the special files, and a dangling link is collected
+//! skipped with the special files, and a dangling link without a skipped binary suffix is collected
 //! and fails the read at exit 2.
 
 use std::path::{Path, PathBuf};

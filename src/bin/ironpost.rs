@@ -24,7 +24,8 @@ use ironpost::{
     read_log, strict_parse, CallerError, LogReadError, Policy, SubprocessTransport, Value,
 };
 
-const MAIN_USAGE: &str = "usage: ironpost [-h] [-V] {check,log,audit} ...";
+const MAIN_USAGE: &str = "usage: ironpost [-h] [-V] {check,log,audit,completions} ...";
+const COMPLETIONS_USAGE: &str = "usage: ironpost completions [-h] {bash,zsh,fish,powershell}";
 const CHECK_USAGE: &str =
     "usage: ironpost check [-h] --policy POLICY --log LOG [--judge COMMAND] [call]";
 const LOG_USAGE: &str = "usage: ironpost log [-h] --log LOG";
@@ -600,6 +601,67 @@ fn parse_subcommand(command: &str, args: &[OsString]) -> Result<ParsedArgs, (Str
     Ok(parsed)
 }
 
+fn print_raw(text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut stdout = std::io::stdout().lock();
+    stdout.write_all(text.as_bytes())?;
+    stdout.flush()
+}
+
+fn completions_script(shell: &str) -> Option<&'static str> {
+    match shell {
+        "bash" => Some(
+            "_ironpost_completions() {\n    local cur prev\n    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n    if [[ ${COMP_CWORD} -eq 1 ]]; then\n        COMPREPLY=( $(compgen -W \"check log audit completions -h --help -V --version\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"completions\" ]]; then\n        COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"${cur}\") )\n        return 0\n    fi\n    COMPREPLY=( $(compgen -W \"check log audit completions -h --help -V --version\" -- \"${cur}\") )\n}\ncomplete -F _ironpost_completions ironpost\n",
+        ),
+        "zsh" => Some(
+            "#compdef ironpost\n_ironpost() {\n    local -a subcommands\n    subcommands=('check' 'log' 'audit' 'completions')\n    if (( CURRENT == 2 )); then\n        _describe 'command' subcommands\n    elif [[ ${words[2]} == completions ]]; then\n        compadd bash zsh fish powershell\n    else\n        _files\n    fi\n}\ncompdef _ironpost ironpost\n",
+        ),
+        "fish" => Some(
+            "complete -c ironpost -n '__fish_use_subcommand' -a 'check'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'log'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'audit'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'completions'\ncomplete -c ironpost -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell'\n",
+        ),
+        "powershell" => Some(
+            "Register-ArgumentCompleter -Native -CommandName ironpost -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $items = @('check', 'log', 'audit', 'completions', '-h', '--help', '-V', '--version', 'bash', 'zsh', 'fish', 'powershell')\n    $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
+        ),
+        _ => None,
+    }
+}
+
+fn run_completions(rest: &[OsString]) -> i32 {
+    for tok in rest {
+        let s = tok.to_string_lossy();
+        if s == "-h" || s == "--help" {
+            if print_line(COMPLETIONS_USAGE).is_err() {
+                fail("the help text could not be printed");
+                return 2;
+            }
+            return 0;
+        }
+    }
+    if rest.is_empty() {
+        return arg_error(
+            COMPLETIONS_USAGE,
+            "the following arguments are required: shell",
+        );
+    }
+    if rest.len() > 1 {
+        return arg_error(
+            COMPLETIONS_USAGE,
+            &unrecognized_arguments(&rest[1].to_string_lossy()),
+        );
+    }
+    let shell = rest[0].to_string_lossy();
+    match completions_script(&shell) {
+        Some(script) => {
+            if print_raw(script).is_err() {
+                fail("the completions text could not be printed");
+                return 2;
+            }
+            0
+        }
+        None => arg_error(COMPLETIONS_USAGE, &format!("invalid choice: {shell}")),
+    }
+}
+
 fn run() -> i32 {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let first = match args.first() {
@@ -676,6 +738,7 @@ fn run() -> i32 {
                 }
             }
         },
+        "completions" => run_completions(&args[1..]),
         _ => arg_error(MAIN_USAGE, &format!("invalid choice: {first}")),
     }
 }
