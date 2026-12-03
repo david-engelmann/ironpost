@@ -770,7 +770,8 @@ fn the_audit_help_states_the_ranking_and_that_it_decides_nothing() {
     let main = run_cli(&["-h"], None);
     assert_eq!(main.status, 0);
     assert!(
-        main.stdout.contains("{check,log,audit}"),
+        // Mechanical consequence of obligation PC-40 adding top-level completions subcommand.
+        main.stdout.contains("{check,log,audit,completions}"),
         "stdout {}",
         main.stdout
     );
