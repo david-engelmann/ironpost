@@ -14,7 +14,7 @@
 
 use std::path::{Path, PathBuf};
 
-use portcullis::{
+use ironpost::{
     append_decision, audit_log, call_digest, canonical, evaluate, evaluate_with_transport,
     load_policy, read_log, strict_parse, FixtureTransport, LogReadError, Value,
 };
@@ -27,7 +27,7 @@ const AT: &str = "2026-11-04T10:00:00+00:00";
 const BATTERY_AT: &str = "2026-11-02T10:00:00+00:00";
 
 fn temp_dir(tag: &str) -> PathBuf {
-    common::temp_dir_with("portcullis-audit", tag)
+    common::temp_dir_with("ironpost-audit", tag)
 }
 
 fn score_of(record: &Value) -> Option<f64> {
@@ -51,10 +51,10 @@ enum Class {
 }
 
 fn class_of(record: &Value) -> Class {
-    if field(record, "format") == &s("portcullis-decision/1") {
+    if field(record, "format") == &s("ironpost-decision/1") {
         return Class::FirstFormat;
     }
-    assert_eq!(field(record, "format"), &s("portcullis-decision/2"));
+    assert_eq!(field(record, "format"), &s("ironpost-decision/2"));
     match (field(record, "decision").as_str(), score_of(record)) {
         (Some("allow"), Some(_)) => Class::Ranked,
         (Some("deny"), Some(_)) | (Some("escalate"), Some(_)) => Class::ScoredNotAllowed,
@@ -104,7 +104,7 @@ fn check_report_shape(report: &Value) {
         keys,
         ["counts", "format", "requested", "returned", "sample"]
     );
-    assert_eq!(field(report, "format"), &s("portcullis-audit/1"));
+    assert_eq!(field(report, "format"), &s("ironpost-audit/1"));
     let counts = field(report, "counts");
     let mut count_keys: Vec<&str> = counts
         .as_object()
@@ -429,7 +429,7 @@ fn a_corrupt_line_after_ranked_lines_refuses_the_audit_whole_and_names_the_line(
     let mut text = String::from_utf8(read_bytes(&log_path)).unwrap();
     let mut lines: Vec<String> = text.lines().map(|line| line.to_string()).collect();
     let second = strict_parse(&lines[1]).unwrap();
-    assert_eq!(field(&second, "format"), &s("portcullis-decision/2"));
+    assert_eq!(field(&second, "format"), &s("ironpost-decision/2"));
     lines[1] = tampered_second_line(&lines);
     text = lines.join("\n");
     text.push('\n');
@@ -756,7 +756,7 @@ fn the_audit_help_states_the_ranking_and_that_it_decides_nothing() {
     assert!(
         result
             .stdout
-            .contains("usage: portcullis audit [-h] --log LOG --sample SAMPLE"),
+            .contains("usage: ironpost audit [-h] --log LOG --sample SAMPLE"),
         "stdout {}",
         result.stdout
     );

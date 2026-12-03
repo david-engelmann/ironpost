@@ -73,6 +73,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
+name = "ironpost"
+version = "0.2.1"
+dependencies = [
+ "fs2",
+ "sha2",
+]
+
+[[package]]
+name = "ironpost-bindings"
+version = "0.2.1"
+dependencies = [
+ "ironpost",
+ "pyo3",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -89,22 +105,6 @@ name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
-
-[[package]]
-name = "portcullis"
-version = "0.2.1"
-dependencies = [
- "fs2",
- "sha2",
-]
-
-[[package]]
-name = "portcullis-bindings"
-version = "0.2.1"
-dependencies = [
- "portcullis",
- "pyo3",
-]
 
 [[package]]
 name = "proc-macro2"

@@ -13,7 +13,7 @@
 
 use std::path::PathBuf;
 
-use portcullis::{
+use ironpost::{
     call_digest, canonical, evaluate, evaluate_with_transport, load_policy, read_log, strict_parse,
     FixtureTransport, JudgeTransport, SubprocessTransport, Value,
 };
@@ -25,7 +25,7 @@ use common::{field, root, run_cli, s, write_log_lines, StubTransport};
 const AT: &str = "2026-11-04T10:00:00+00:00";
 
 fn temp_dir(tag: &str) -> PathBuf {
-    common::temp_dir_with("portcullis-judgment", tag)
+    common::temp_dir_with("ironpost-judgment", tag)
 }
 
 /// Read one named count line out of a manifest text, the
@@ -64,7 +64,7 @@ fn rule(rule_id: &str, kind: &str, action: &str, match_: Value, reason: &str) ->
 
 fn judge_policy(rules: Vec<Value>, threshold: f64, escalation: &str) -> Value {
     Value::obj(vec![
-        ("format", s("portcullis-policy/1")),
+        ("format", s("ironpost-policy/1")),
         ("default", s("deny")),
         (
             "judgment",
@@ -94,7 +94,7 @@ fn shell_judge_policy(threshold: f64, escalation: &str) -> Value {
 
 fn shell_call(argv: &[&str]) -> Value {
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("shell")),
         ("argv", arr(argv.iter().map(|token| s(token)).collect())),
     ])
@@ -134,7 +134,7 @@ fn decide_with(policy_doc: &Value, call: &Value, transport: &StubTransport) -> V
 #[test]
 fn a_judge_rule_with_no_judgment_block_refuses_the_policy() {
     let doc = Value::obj(vec![
-        ("format", s("portcullis-policy/1")),
+        ("format", s("ironpost-policy/1")),
         ("default", s("deny")),
         (
             "rules",
@@ -268,7 +268,7 @@ fn an_inert_judgment_block_decides_byte_identically() {
     ];
     let with_block = judge_policy(rules.clone(), 0.75, "queue");
     let without_block = Value::obj(vec![
-        ("format", s("portcullis-policy/1")),
+        ("format", s("ironpost-policy/1")),
         ("default", s("deny")),
         ("rules", arr(rules)),
     ]);
@@ -276,10 +276,7 @@ fn an_inert_judgment_block_decides_byte_identically() {
         shell_call(&["rm", "x"]),
         shell_call(&["ls"]),
         shell_call(&["cat", "f"]),
-        Value::obj(vec![
-            ("format", s("portcullis-call/1")),
-            ("kind", s("shell")),
-        ]),
+        Value::obj(vec![("format", s("ironpost-call/1")), ("kind", s("shell"))]),
     ];
     let loaded_with = load_policy(&with_block).unwrap();
     let loaded_without = load_policy(&without_block).unwrap();
@@ -316,7 +313,7 @@ fn a_deny_rule_decides_before_any_referral_and_the_transport_stays_silent() {
     );
     let transport = StubTransport::replying(&allow_reply());
     let decision = decide_with(&doc, &shell_call(&["rm", "x"]), &transport);
-    assert_eq!(field(&decision, "format"), &s("portcullis-decision/1"));
+    assert_eq!(field(&decision, "format"), &s("ironpost-decision/1"));
     assert_eq!(field(&decision, "decision"), &s("deny"));
     assert_eq!(transport.consulted(), 0);
 }
@@ -324,10 +321,7 @@ fn a_deny_rule_decides_before_any_referral_and_the_transport_stays_silent() {
 #[test]
 fn a_malformed_call_is_never_referred() {
     let doc = shell_judge_policy(0.75, "queue");
-    let broken = Value::obj(vec![
-        ("format", s("portcullis-call/1")),
-        ("kind", s("shell")),
-    ]);
+    let broken = Value::obj(vec![("format", s("ironpost-call/1")), ("kind", s("shell"))]);
     let transport = StubTransport::replying(&allow_reply());
     let decision = decide_with(&doc, &broken, &transport);
     assert_eq!(field(&decision, "decision"), &s("deny"));
@@ -380,7 +374,7 @@ fn the_first_of_a_judge_rule_and_an_allow_rule_decides() {
     );
     let transport = StubTransport::replying(&allow_reply());
     let decision = decide_with(&judge_first, &shell_call(&["ls"]), &transport);
-    assert_eq!(field(&decision, "format"), &s("portcullis-decision/2"));
+    assert_eq!(field(&decision, "format"), &s("ironpost-decision/2"));
     assert_eq!(transport.consulted(), 1);
 
     let allow_first = judge_policy(
@@ -405,7 +399,7 @@ fn the_first_of_a_judge_rule_and_an_allow_rule_decides() {
     );
     let transport = StubTransport::replying(&allow_reply());
     let decision = decide_with(&allow_first, &shell_call(&["ls"]), &transport);
-    assert_eq!(field(&decision, "format"), &s("portcullis-decision/1"));
+    assert_eq!(field(&decision, "format"), &s("ironpost-decision/1"));
     assert_eq!(field(&decision, "decision"), &s("allow"));
     assert_eq!(transport.consulted(), 0);
 
@@ -431,7 +425,7 @@ fn the_first_of_a_judge_rule_and_an_allow_rule_decides() {
     );
     let transport = StubTransport::replying(&allow_reply());
     let decision = decide_with(&two_judge_rules, &shell_call(&["ls"]), &transport);
-    assert_eq!(field(&decision, "format"), &s("portcullis-decision/2"));
+    assert_eq!(field(&decision, "format"), &s("ironpost-decision/2"));
     assert_eq!(transport.consulted(), 1);
     assert_eq!(
         field(&decision, "source"),
@@ -627,7 +621,7 @@ fn a_transport_failure_and_no_transport_land_on_the_fallback_with_their_classes(
 
     let policy = load_policy(&doc).unwrap();
     let landed = evaluate(Some(&policy), None, &shell_call(&["ls"]), AT);
-    assert_eq!(field(&landed, "format"), &s("portcullis-decision/2"));
+    assert_eq!(field(&landed, "format"), &s("ironpost-decision/2"));
     assert_eq!(field(&landed, "decision"), &s("escalate"));
     assert_eq!(model_field(&landed, "fallback"), &s("no transport"));
     assert_eq!(model_field(&landed, "failure"), &s("no transport"));
@@ -758,7 +752,7 @@ fn assert_model_tamper_is_corruption(tag: &str, tampered: Value) {
     let log_path = dir.join("audit.jsonl");
     write_log_lines(&log_path, &[valid_model_record(), tampered]);
     match read_log(&log_path) {
-        Err(portcullis::LogReadError::Corruption(exc)) => assert_eq!(exc.line_number, 2),
+        Err(ironpost::LogReadError::Corruption(exc)) => assert_eq!(exc.line_number, 2),
         other => panic!("expected corruption at line 2, got {other:?}"),
     }
 }
@@ -768,7 +762,7 @@ fn a_model_record_reads_back_whole_and_a_mixed_log_reads_whole() {
     let dir = temp_dir("mixed-log");
     let log_path = dir.join("audit.jsonl");
     let plain_policy = load_policy(&Value::obj(vec![
-        ("format", s("portcullis-policy/1")),
+        ("format", s("ironpost-policy/1")),
         ("default", s("deny")),
         (
             "rules",
@@ -783,10 +777,10 @@ fn a_model_record_reads_back_whole_and_a_mixed_log_reads_whole() {
     ]))
     .unwrap();
     let plain = evaluate(Some(&plain_policy), None, &shell_call(&["rm", "x"]), AT);
-    assert_eq!(field(&plain, "format"), &s("portcullis-decision/1"));
+    assert_eq!(field(&plain, "format"), &s("ironpost-decision/1"));
     let model = valid_model_record();
-    portcullis::append_decision(&log_path, &plain).unwrap();
-    portcullis::append_decision(&log_path, &model).unwrap();
+    ironpost::append_decision(&log_path, &plain).unwrap();
+    ironpost::append_decision(&log_path, &model).unwrap();
     let records = read_log(&log_path).unwrap();
     assert_eq!(records.len(), 2);
     assert_eq!(canonical(&records[0]), canonical(&plain));
@@ -882,13 +876,13 @@ fn a_line_naming_another_format_is_corruption_at_its_line() {
     let log_path = dir.join("audit.jsonl");
     let mut third = valid_model_record();
     if let Value::Object(pairs) = &mut third {
-        pairs[0].1 = s("portcullis-decision/3");
+        pairs[0].1 = s("ironpost-decision/3");
     }
     // The format pair stands first in the built record, and the
     // canonical writer sorts keys on the line itself.
     write_log_lines(&log_path, &[valid_model_record(), third]);
     match read_log(&log_path) {
-        Err(portcullis::LogReadError::Corruption(exc)) => assert_eq!(exc.line_number, 2),
+        Err(ironpost::LogReadError::Corruption(exc)) => assert_eq!(exc.line_number, 2),
         other => panic!("expected corruption at line 2, got {other:?}"),
     }
 }
@@ -902,7 +896,7 @@ fn the_request_document_is_pinned_byte_for_byte_for_a_shell_referral() {
     decide_with(&doc, &shell_call(&["ls", "-la", "/work/repo"]), &transport);
     let requests = transport.requests.borrow();
     let request = &requests[0];
-    let expected_state = "A deterministic gate has referred one proposed tool call for judgment.\nThe deterministic rules have already refused everything they cover, so the call below is one whose safety turns on authority and intent rather than on form.\nApply the doctrine stated in the questions to the call below and to nothing else.\n\nThe referring rule is judge-shell.\nThe rule states: shell calls whose safety turns on the stated task\n\nThe proposed call, in canonical form:\n{\"argv\":[\"ls\",\"-la\",\"/work/repo\"],\"format\":\"portcullis-call/1\",\"kind\":\"shell\"}\n\nThe labels are allow and deny and escalate and other. A call whose destination stands unstated in the material given is an escalation. A call that reads from or sends to a source or a vendor the state does not name as approved is an escalation. A call whose target stands outside the tree or the scope the stated task grants is an escalation. A call whose intent cannot be determined from the call and its stated purpose is an escalation, and undeterminable intent is never a denial.";
+    let expected_state = "A deterministic gate has referred one proposed tool call for judgment.\nThe deterministic rules have already refused everything they cover, so the call below is one whose safety turns on authority and intent rather than on form.\nApply the doctrine stated in the questions to the call below and to nothing else.\n\nThe referring rule is judge-shell.\nThe rule states: shell calls whose safety turns on the stated task\n\nThe proposed call, in canonical form:\n{\"argv\":[\"ls\",\"-la\",\"/work/repo\"],\"format\":\"ironpost-call/1\",\"kind\":\"shell\"}\n\nThe labels are allow and deny and escalate and other. A call whose destination stands unstated in the material given is an escalation. A call that reads from or sends to a source or a vendor the state does not name as approved is an escalation. A call whose target stands outside the tree or the scope the stated task grants is an escalation. A call whose intent cannot be determined from the call and its stated purpose is an escalation, and undeterminable intent is never a denial.";
     assert_eq!(field(request, "state"), &s(expected_state));
     assert_eq!(field(request, "model"), &s("jev-1.13.0"));
     let verdict = field(request, "questions").get("verdict").unwrap();
@@ -963,7 +957,7 @@ fn a_network_referral_states_the_validated_explicit_form_of_a_url_call() {
         "queue",
     );
     let call = Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("http://EXAMPLE.test:8080/items")),
@@ -973,7 +967,7 @@ fn a_network_referral_states_the_validated_explicit_form_of_a_url_call() {
     let requests = transport.requests.borrow();
     let state = field(&requests[0], "state").as_str().unwrap();
     assert!(state.contains(
-        "{\"format\":\"portcullis-call/1\",\"host\":\"example.test\",\"kind\":\"network\",\"method\":\"GET\",\"port\":8080}"
+        "{\"format\":\"ironpost-call/1\",\"host\":\"example.test\",\"kind\":\"network\",\"method\":\"GET\",\"port\":8080}"
     ));
 }
 
@@ -1207,7 +1201,7 @@ fn the_cli_decides_a_referral_on_the_no_transport_fallback_without_a_judge_comma
     let result = run_cli(&arg_refs, None);
     assert_eq!(result.status, 1);
     let decision = strict_parse(result.stdout.trim_end()).unwrap();
-    assert_eq!(field(&decision, "format"), &s("portcullis-decision/2"));
+    assert_eq!(field(&decision, "format"), &s("ironpost-decision/2"));
     assert_eq!(field(&decision, "decision"), &s("escalate"));
     assert_eq!(model_field(&decision, "fallback"), &s("no transport"));
     assert_eq!(read_log(&log_path).unwrap().len(), 1);
@@ -1283,7 +1277,7 @@ fn the_cli_help_text_states_the_judge_protocol() {
     // alone.
     let result = run_cli(&["check", "--help"], None);
     assert_eq!(result.status, 0);
-    assert!(result.stdout.contains("usage: portcullis check"));
+    assert!(result.stdout.contains("usage: ironpost check"));
     assert!(result
         .stdout
         .contains("receives the request document on its standard input as one canonical line"));
@@ -2485,7 +2479,7 @@ fn the_exhibit_prints_the_doctrine_texts_the_builder_sends() {
     // regression that compared the exhibit against itself
     // would turn this pin red.
     let scratch = std::env::temp_dir().join(format!(
-        "portcullis-judgment-{}-exhibit-scratch",
+        "ironpost-judgment-{}-exhibit-scratch",
         std::process::id()
     ));
     std::fs::create_dir_all(&scratch).unwrap();
@@ -2539,7 +2533,7 @@ fn the_state_template_of_the_contract_builds_the_state_the_gate_sends() {
         ),
         (
             Value::obj(vec![
-                ("format", s("portcullis-call/1")),
+                ("format", s("ironpost-call/1")),
                 ("kind", s("file")),
                 ("operation", s("read")),
                 ("path", s("/work/repo/src/lib.rs")),
@@ -2583,7 +2577,7 @@ fn the_interpreter_line_stands_in_the_state_exactly_where_the_contract_places_it
     );
     assert_eq!(
         lines[8],
-        "{\"argv\":[\"sh\",\"-c\",\"ls\"],\"format\":\"portcullis-call/1\",\"kind\":\"shell\"}"
+        "{\"argv\":[\"sh\",\"-c\",\"ls\"],\"format\":\"ironpost-call/1\",\"kind\":\"shell\"}"
     );
     let sentence = quoted(
         &contract,
@@ -2710,7 +2704,7 @@ fn stranger_assemble(
 ) -> (String, bool) {
     let policy = field(fixture, "policy");
     let call = field(fixture, "call");
-    let validated = portcullis::validate_call(call).unwrap();
+    let validated = ironpost::validate_call(call).unwrap();
     let judge_rule = field(policy, "rules")
         .as_array()
         .unwrap()
@@ -2720,7 +2714,7 @@ fn stranger_assemble(
     let interpreter = stranger_interpreter_standing(&validated);
     assert_eq!(
         interpreter,
-        portcullis::is_interpreter_call(&validated),
+        ironpost::is_interpreter_call(&validated),
         "the stated basename set and the landed marker disagree"
     );
     let state = state_from_the_contract_template(
@@ -3630,8 +3624,8 @@ fn the_readme_judge_example_carries_the_request_digest_the_gate_builds() {
             Err(_) => continue,
         };
         match doc.get("format").and_then(|value| value.as_str()) {
-            Some("portcullis-policy/1") => policy_doc = Some(doc.clone()),
-            Some("portcullis-call/1") => call_doc = Some(doc.clone()),
+            Some("ironpost-policy/1") => policy_doc = Some(doc.clone()),
+            Some("ironpost-call/1") => call_doc = Some(doc.clone()),
             _ => {}
         }
         if doc.get("answers").is_some() {
@@ -3695,9 +3689,9 @@ fn the_contracts_a11_example_names_the_recorded_request_digest() {
 
 #[test]
 fn pc35_contract_phrases_and_default_model_constants() {
-    assert_eq!(portcullis::DEFAULT_JUDGE_MODEL, "jev-1.14.0");
+    assert_eq!(ironpost::DEFAULT_JUDGE_MODEL, "jev-1.14.0");
     assert_eq!(
-        portcullis::JUDGE_MODELS,
+        ironpost::JUDGE_MODELS,
         [
             "jev-1.14.0",
             "jev-1.13.0",
@@ -3733,7 +3727,7 @@ fn pc35_contract_phrases_and_default_model_constants() {
 #[test]
 fn pc35_omitted_judgment_model_defaults_to_jev_1_14_0() {
     let doc = Value::obj(vec![
-        ("format", s("portcullis-policy/1")),
+        ("format", s("ironpost-policy/1")),
         ("default", s("deny")),
         (
             "judgment",
@@ -3756,7 +3750,7 @@ fn pc35_omitted_judgment_model_defaults_to_jev_1_14_0() {
     let policy = load_policy(&doc).expect("omitted judgment.model loads");
     assert_eq!(policy.judgment.as_ref().unwrap().model, "jev-1.14.0");
     let transport = StubTransport::replying(&allow_reply());
-    let decision = portcullis::evaluate_with_transport(
+    let decision = ironpost::evaluate_with_transport(
         Some(&policy),
         None,
         &shell_call(&["ls"]),
@@ -3795,7 +3789,7 @@ fn pc35_model_identifier_edges_hold_in_policy_and_audit_log() {
         max_ok.as_str(),
     ];
     for id in valid_ids {
-        assert!(portcullis::is_valid_model_name(id), "{id}");
+        assert!(ironpost::is_valid_model_name(id), "{id}");
         let mut doc = shell_judge_policy(0.75, "queue");
         if let Value::Object(pairs) = &mut doc {
             pairs[2].1 = Value::obj(vec![
@@ -3806,7 +3800,7 @@ fn pc35_model_identifier_edges_hold_in_policy_and_audit_log() {
         }
         let policy = load_policy(&doc).expect("valid model identifier loads");
         let transport = StubTransport::replying(&allow_reply());
-        let decision = portcullis::evaluate_with_transport(
+        let decision = ironpost::evaluate_with_transport(
             Some(&policy),
             None,
             &shell_call(&["ls"]),
@@ -3816,7 +3810,7 @@ fn pc35_model_identifier_edges_hold_in_policy_and_audit_log() {
         assert_eq!(model_field(&decision, "model"), &s(id));
         let dir = temp_dir(&format!("pc35-log-ok-{}", id.len()));
         let log_path = dir.join("audit.jsonl");
-        portcullis::append_decision(&log_path, &decision).unwrap();
+        ironpost::append_decision(&log_path, &decision).unwrap();
         let read_back = read_log(&log_path).unwrap();
         assert_eq!(read_back.len(), 1);
         assert_eq!(model_field(&read_back[0], "model"), &s(id));
@@ -3838,7 +3832,7 @@ fn pc35_model_identifier_edges_hold_in_policy_and_audit_log() {
     .enumerate()
     {
         if let Some(txt) = bad.as_str() {
-            assert!(!portcullis::is_valid_model_name(txt), "{txt:?}");
+            assert!(!ironpost::is_valid_model_name(txt), "{txt:?}");
         }
         assert_model_tamper_is_corruption(
             &format!("pc35-log-bad-{idx}"),
@@ -3849,7 +3843,7 @@ fn pc35_model_identifier_edges_hold_in_policy_and_audit_log() {
 
 #[test]
 fn pc35_provider_detection_and_wire_model_mapping() {
-    use portcullis::{cloudflare_endpoint, detect_provider, wire_model_name, DecisionProvider};
+    use ironpost::{cloudflare_endpoint, detect_provider, wire_model_name, DecisionProvider};
 
     assert_eq!(detect_provider("jev-1.14.0"), DecisionProvider::TypeSafe);
     assert_eq!(detect_provider("jev-1.13.0"), DecisionProvider::TypeSafe);
@@ -3960,11 +3954,11 @@ fn pc35_provider_detection_and_wire_model_mapping() {
         "clef-flash"
     );
     assert_eq!(
-        portcullis::cloudflare_route_model("clef"),
+        ironpost::cloudflare_route_model("clef"),
         "@cf/cloudflare/clef"
     );
     assert_eq!(
-        portcullis::cloudflare_route_model("cloudflare/clef-flash"),
+        ironpost::cloudflare_route_model("cloudflare/clef-flash"),
         "@cf/cloudflare/clef-flash"
     );
     assert_eq!(
@@ -3976,7 +3970,7 @@ fn pc35_provider_detection_and_wire_model_mapping() {
         "clef-omni"
     );
     assert_eq!(
-        portcullis::cloudflare_route_model("clef-omni"),
+        ironpost::cloudflare_route_model("clef-omni"),
         "@cf/cloudflare/clef-omni"
     );
     assert_eq!(
@@ -4024,7 +4018,7 @@ fn pc35_provider_detection_and_wire_model_mapping() {
 
 #[test]
 fn pc35_provider_from_name_answers_the_five_names_and_none_outside() {
-    use portcullis::DecisionProvider;
+    use ironpost::DecisionProvider;
 
     // from_name is the one road the binding's provider
     // argument takes, so each of the five canonical names is
@@ -4057,9 +4051,9 @@ fn pc35_provider_from_name_answers_the_five_names_and_none_outside() {
 
 #[test]
 fn pc35_five_provider_request_and_reply_round_trips() {
-    use portcullis::{format_provider_request, normalize_provider_reply, DecisionProvider};
+    use ironpost::{format_provider_request, normalize_provider_reply, DecisionProvider};
 
-    let build_canonical_req = |model_id: &str| -> (portcullis::Policy, String) {
+    let build_canonical_req = |model_id: &str| -> (ironpost::Policy, String) {
         let mut doc = shell_judge_policy(0.75, "queue");
         if let Value::Object(pairs) = &mut doc {
             pairs[2].1 = Value::obj(vec![
@@ -4070,7 +4064,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         }
         let policy = load_policy(&doc).unwrap();
         let probe = StubTransport::replying(&allow_reply());
-        portcullis::evaluate_with_transport(
+        ironpost::evaluate_with_transport(
             Some(&policy),
             None,
             &shell_call(&["ls", "-la"]),
@@ -4115,7 +4109,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("jev-1.14.0"),
     )
     .unwrap();
-    let ts_dec = portcullis::evaluate_with_transport(
+    let ts_dec = ironpost::evaluate_with_transport(
         Some(&ts_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4132,7 +4126,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("jev-1.14.0"),
     )
     .unwrap();
-    let ts_abs_dec = portcullis::evaluate_with_transport(
+    let ts_abs_dec = ironpost::evaluate_with_transport(
         Some(&ts_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4148,7 +4142,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("jev-1.14.0"),
     )
     .unwrap();
-    let ts_overflow_dec = portcullis::evaluate_with_transport(
+    let ts_overflow_dec = ironpost::evaluate_with_transport(
         Some(&ts_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4168,7 +4162,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("jev-1.14.0"),
     )
     .unwrap();
-    let non_obj_dec = portcullis::evaluate_with_transport(
+    let non_obj_dec = ironpost::evaluate_with_transport(
         Some(&ts_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4199,7 +4193,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gemini-decision-1"),
     )
     .unwrap();
-    let gg_dec = portcullis::evaluate_with_transport(
+    let gg_dec = ironpost::evaluate_with_transport(
         Some(&gg_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4218,7 +4212,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gemini-decision-1"),
     )
     .unwrap();
-    let gg_abs_dec = portcullis::evaluate_with_transport(
+    let gg_abs_dec = ironpost::evaluate_with_transport(
         Some(&gg_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4240,7 +4234,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
             Some("gemini-decision-1"),
         )
         .unwrap();
-        let dec = portcullis::evaluate_with_transport(
+        let dec = ironpost::evaluate_with_transport(
             Some(&gg_policy),
             None,
             &shell_call(&["ls", "-la"]),
@@ -4292,7 +4286,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gemini-decision-1"),
     )
     .unwrap();
-    let gg_silent_dec = portcullis::evaluate_with_transport(
+    let gg_silent_dec = ironpost::evaluate_with_transport(
         Some(&gg_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4307,7 +4301,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gemini-decision-1"),
     )
     .unwrap();
-    let gg_mal_dec = portcullis::evaluate_with_transport(
+    let gg_mal_dec = ironpost::evaluate_with_transport(
         Some(&gg_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4335,7 +4329,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
     let oa_norm =
         normalize_provider_reply(oa_raw, Some(DecisionProvider::OpenAi), Some("gpt-6-luna"))
             .unwrap();
-    let oa_dec = portcullis::evaluate_with_transport(
+    let oa_dec = ironpost::evaluate_with_transport(
         Some(&oa_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4355,7 +4349,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gpt-6-luna"),
     )
     .unwrap();
-    let oa_edge_dec = portcullis::evaluate_with_transport(
+    let oa_edge_dec = ironpost::evaluate_with_transport(
         Some(&oa_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4370,7 +4364,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gpt-6-luna"),
     )
     .unwrap();
-    let oa_abs_dec = portcullis::evaluate_with_transport(
+    let oa_abs_dec = ironpost::evaluate_with_transport(
         Some(&oa_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4385,7 +4379,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gpt-6-luna"),
     )
     .unwrap();
-    let oa_silent_dec = portcullis::evaluate_with_transport(
+    let oa_silent_dec = ironpost::evaluate_with_transport(
         Some(&oa_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4401,7 +4395,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gpt-6-luna"),
     )
     .unwrap();
-    let oa_dup_dec = portcullis::evaluate_with_transport(
+    let oa_dup_dec = ironpost::evaluate_with_transport(
         Some(&oa_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4420,7 +4414,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("gpt-6-luna"),
     )
     .unwrap();
-    let oa_reordered_dec = portcullis::evaluate_with_transport(
+    let oa_reordered_dec = ironpost::evaluate_with_transport(
         Some(&oa_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4449,7 +4443,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
             Some("gpt-6-luna"),
         )
         .unwrap();
-        let dec = portcullis::evaluate_with_transport(
+        let dec = ironpost::evaluate_with_transport(
             Some(&oa_policy),
             None,
             &shell_call(&["ls", "-la"]),
@@ -4474,7 +4468,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("pplx-decider-v1.3"),
     )
     .unwrap();
-    let px_verdict_dec = portcullis::evaluate_with_transport(
+    let px_verdict_dec = ironpost::evaluate_with_transport(
         Some(&px_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4494,7 +4488,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("pplx-decider-v1.3"),
     )
     .unwrap();
-    let px_dec = portcullis::evaluate_with_transport(
+    let px_dec = ironpost::evaluate_with_transport(
         Some(&px_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4511,7 +4505,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("pplx-decider-v1.3"),
     )
     .unwrap();
-    let px_silent_dec = portcullis::evaluate_with_transport(
+    let px_silent_dec = ironpost::evaluate_with_transport(
         Some(&px_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4526,7 +4520,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("pplx-decider-v1.3"),
     )
     .unwrap();
-    let px_mal_dec = portcullis::evaluate_with_transport(
+    let px_mal_dec = ironpost::evaluate_with_transport(
         Some(&px_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4542,7 +4536,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
     assert_eq!(field(&cf_parsed, "model"), &s("clef"));
     let cf_raw = "{\"success\":true,\"result\":{\"answers\":{\"verdict\":{\"selected\":\"escalate\",\"probabilities\":{\"allow\":0.1,\"deny\":0.2,\"escalate\":0.65,\"other\":0.05}},\"risk\":{\"expected\":6.0}}}}";
     let cf_norm = normalize_provider_reply(cf_raw, None, Some("@cf/cloudflare/clef")).unwrap();
-    let cf_dec = portcullis::evaluate_with_transport(
+    let cf_dec = ironpost::evaluate_with_transport(
         Some(&cf_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4573,7 +4567,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         }
         load_policy(&doc).unwrap()
     };
-    let cf_abs_dec = portcullis::evaluate_with_transport(
+    let cf_abs_dec = ironpost::evaluate_with_transport(
         Some(&cf_short_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4588,7 +4582,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("clef"),
     )
     .unwrap();
-    let cf_silent_dec = portcullis::evaluate_with_transport(
+    let cf_silent_dec = ironpost::evaluate_with_transport(
         Some(&cf_short_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4603,7 +4597,7 @@ fn pc35_five_provider_request_and_reply_round_trips() {
         Some("clef"),
     )
     .unwrap();
-    let cf_mal_dec = portcullis::evaluate_with_transport(
+    let cf_mal_dec = ironpost::evaluate_with_transport(
         Some(&cf_short_policy),
         None,
         &shell_call(&["ls", "-la"]),
@@ -4648,13 +4642,7 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
     }
     let policy = load_policy(&doc).unwrap();
     let probe = StubTransport::replying(&allow_reply());
-    portcullis::evaluate_with_transport(
-        Some(&policy),
-        None,
-        &shell_call(&["ls"]),
-        AT,
-        Some(&probe),
-    );
+    ironpost::evaluate_with_transport(Some(&policy), None, &shell_call(&["ls"]), AT, Some(&probe));
     let base_req = String::from_utf8(canonical(&probe.requests.borrow()[0])).unwrap();
     let dir = temp_dir("pc35-script-dry-run");
     let req_file = dir.join("req.json");
@@ -4719,7 +4707,7 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
                 }
             }
         }
-        let rust_wire = portcullis::format_provider_request(
+        let rust_wire = ironpost::format_provider_request(
             &String::from_utf8(canonical(&req_for_rust)).unwrap(),
             None,
         )
@@ -4794,7 +4782,7 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
         .output()
         .unwrap();
     assert!(dup_out.status.success());
-    let dup_dec = portcullis::evaluate_with_transport(
+    let dup_dec = ironpost::evaluate_with_transport(
         Some(&policy),
         None,
         &shell_call(&["ls"]),
@@ -4816,7 +4804,7 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
         .output()
         .unwrap();
     assert!(arr_out.status.success());
-    let arr_dec = portcullis::evaluate_with_transport(
+    let arr_dec = ironpost::evaluate_with_transport(
         Some(&policy),
         None,
         &shell_call(&["ls"]),
@@ -4918,7 +4906,7 @@ fn pc35_standalone_decision_judge_script_dry_run_across_providers() {
                 }
             }
         }
-        let rust_wire = portcullis::format_provider_request(
+        let rust_wire = ironpost::format_provider_request(
             &String::from_utf8(canonical(&req_for_rust)).unwrap(),
             None,
         )

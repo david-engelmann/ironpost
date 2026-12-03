@@ -1,14 +1,14 @@
-# Portcullis Operator and Policy Authoring Guide
+# Ironpost Operator and Policy Authoring Guide
 
-Portcullis is a deterministic local tool-call firewall that sits between an autonomous agent and the host machine. A harness passes a `portcullis-policy/1` document and one structured `portcullis-call/1` record, and Portcullis returns one canonical decision record (`allow`, `deny`, `rewrite`, or `escalate`) and appends that record to a line-validated JSON Lines audit log before the decision counts as delivered.
+Ironpost is a deterministic local tool-call firewall that sits between an autonomous agent and the host machine. A harness passes an `ironpost-policy/1` document and one structured `ironpost-call/1` record, and Ironpost returns one canonical decision record (`allow`, `deny`, `rewrite`, or `escalate`) and appends that record to a line-validated JSON Lines audit log before the decision counts as delivered.
 
-![portcullis architecture](assets/architecture.svg)
+![ironpost architecture](assets/architecture.svg)
 
 ## 1. Fixed evaluation order
 
 Unparseable JSON or JSON carrying duplicate keys at any depth is rejected immediately by `strict_parse` as a caller error (`exit 2` on the CLI, raising `CallerError` in the binding) without delivering or appending a decision. Every strictly parsed call document then runs in one fixed order defined by `CONTRACT.md` so a permissive rule can never shadow a safety block.
 
-1. **Call schema validation** checks that the parsed document carries `portcullis-call/1` in `format` and matches the exact field schema of `shell`, `file`, or `network`. Any schema-invalid call is denied immediately with its decision `source` type set to `malformed`.
+1. **Call schema validation** checks that the parsed document carries `ironpost-call/1` in `format` and matches the exact field schema of `shell`, `file`, or `network`. Any schema-invalid call is denied immediately with its decision `source` type set to `malformed`.
 2. **Fail-closed policy check** denies every schema-valid call with `source` type `policy error` whenever the policy file could not be read, strictly parsed, or validated, before any rule or default runs.
 3. **Deny rules** are evaluated in policy order across matching call kinds. The first matching `deny` rule wins immediately, regardless of any `allow`, `rewrite`, or `judge` rule earlier or later in the policy.
 4. **Allow, rewrite, and judge rules** are evaluated in policy order once all `deny` rules pass without matching. The first matching rule decides the call.
@@ -20,7 +20,7 @@ Start from the ready-to-use template at `examples/policies/coding_agent_policy.j
 
 ### Shell calls
 
-Shell calls set `kind` to `shell` and carry `argv` as a non-empty array of strings plus an optional `cwd` string. Matchers can inspect `argv0` (compared verbatim against the raw `argv[0]` token as supplied, not its basename) and `args` at 1-based positions. Pair bare command `exact` rules (`rm`) with path-qualified `glob` rules (`*/rm`) so `/bin/rm` and `/usr/bin/sudo` are blocked alongside `rm` and `sudo`. Separately, Portcullis sets `interpreter` to `true` on the decision record whenever the basename of `argv[0]` names one of the nine Unix shells `sh`, `bash`, `dash`, `ash`, `zsh`, `ksh`, `csh`, `tcsh`, or `fish`.
+Shell calls set `kind` to `shell` and carry `argv` as a non-empty array of strings plus an optional `cwd` string. Matchers can inspect `argv0` (compared verbatim against the raw `argv[0]` token as supplied, not its basename) and `args` at 1-based positions. Pair bare command `exact` rules (`rm`) with path-qualified `glob` rules (`*/rm`) so `/bin/rm` and `/usr/bin/sudo` are blocked alongside `rm` and `sudo`. Separately, Ironpost sets `interpreter` to `true` on the decision record whenever the basename of `argv[0]` names one of the nine Unix shells `sh`, `bash`, `dash`, `ash`, `zsh`, `ksh`, `csh`, `tcsh`, or `fish`.
 
 ```json
 [
@@ -90,7 +90,7 @@ Network calls set `kind` to `network` and carry `method` alongside either `url` 
 
 When static rules cannot tell whether an open-ended shell or network call aligns with the stated task, set `action` to `judge` on a rule and include a `judgment` block on the policy with `threshold` (`0.0` exclusive to `1.0` inclusive), `escalation` (`queue` to escalate uncertain calls or `none` to deny them), and optional `model` (defaulting to `jev-1.14.0` when omitted).
 
-Portcullis ships pure deterministic provider wire codecs in its `providers` module and `examples/decision_judge.py` across five System One provider families.
+Ironpost ships pure deterministic provider wire codecs in its `providers` module and `examples/decision_judge.py` across five System One provider families.
 
 | Provider family | Supported model identifiers | Environment variables read by `examples/decision_judge.py` |
 | --- | --- | --- |
@@ -102,29 +102,29 @@ Portcullis ships pure deterministic provider wire codecs in its `providers` modu
 
 ```sh
 TYPESAFE_API_KEY='SYNTHETIC-TEST-VALUE-key' \
-  portcullis check \
+  ironpost check \
   --policy examples/policies/coding_agent_policy.json \
   --log audit.jsonl \
   --judge "python3 examples/decision_judge.py --provider typesafe" \
   call.json
 ```
 
-When no `--judge` command (or Python `transport` callback) is supplied, or when a consultation fails or falls below `judgment.threshold`, Portcullis never silently allows the call and instead resolves to `escalate` (under `queue`) or `deny` (under `none`).
+When no `--judge` command (or Python `transport` callback) is supplied, or when a consultation fails or falls below `judgment.threshold`, Ironpost never silently allows the call and instead resolves to `escalate` (under `queue`) or `deny` (under `none`).
 
 ## 4. Audit log verification and risk-ranked sampling
 
-Use `portcullis log --log audit.jsonl` to validate every JSON decision record in an audit log from start to finish (exiting `1` naming the exact line number on any torn or malformed record, and pairing the file with append-only permissions or external integrity controls when guarding against whole-line deletion), and `portcullis audit --log audit.jsonl --sample 10` to sample the highest-risk model-referred `allow` decisions for human spot-checking.
+Use `ironpost log --log audit.jsonl` to validate every JSON decision record in an audit log from start to finish (exiting `1` naming the exact line number on any torn or malformed record, and pairing the file with append-only permissions or external integrity controls when guarding against whole-line deletion), and `ironpost audit --log audit.jsonl --sample 10` to sample the highest-risk model-referred `allow` decisions for human spot-checking.
 
 ## 5. Running the bundled quickstarters
 
-Build the `portcullis` binary and run both quickstarters (`examples/quickstart.rs` and `examples/agent_gate.py`) directly from a local checkout.
+Build the `ironpost` binary and run both quickstarters (`examples/quickstart.rs` and `examples/agent_gate.py`) directly from a local checkout.
 
 ```sh
-cargo build --bin portcullis
+cargo build --bin ironpost
 cargo run --example quickstart
 python3 examples/agent_gate.py
 ```
 
 ## 6. Optional composition with sibling tools
 
-Portcullis stands completely on its own with zero sibling dependencies. In hosts that combine all four Autocode tools, `arvin` governs run health and stage escalation, `portcullis` gates each proposed call, `deadbolt` injects short-lived scoped credentials only after an `allow` or `rewrite` verdict, and `mayfly` isolates execution inside a disposable namespace sandbox.
+Ironpost stands completely on its own with zero sibling dependencies. In hosts that combine all four Autocode tools, `arvin` governs run health and stage escalation, `ironpost` gates each proposed call, `nightlatch` injects short-lived scoped credentials only after an `allow` or `rewrite` verdict, and `mayfly` isolates execution inside a disposable namespace sandbox.

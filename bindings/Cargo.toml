@@ -1,15 +1,15 @@
 [package]
-name = "portcullis-bindings"
+name = "ironpost-bindings"
 version = "0.2.1"
 edition = "2021"
 rust-version = "1.91"
 publish = false
-description = "The thin Python binding over the portcullis crate, carrying no logic of its own"
+description = "The thin Python binding over the ironpost crate, carrying no logic of its own"
 license = "MIT"
-repository = "https://github.com/david-engelmann/portcullis"
+repository = "https://github.com/david-engelmann/ironpost"
 
 [lib]
-name = "portcullis"
+name = "ironpost"
 doc = false
 crate-type = ["cdylib", "rlib"]
 
@@ -17,5 +17,5 @@ crate-type = ["cdylib", "rlib"]
 extension-module = ["pyo3/extension-module"]
 
 [dependencies]
-portcullis-core = { package = "portcullis", path = ".." }
+ironpost-core = { package = "ironpost", path = ".." }
 pyo3 = { version = "0.30", features = ["abi3-py39"] }

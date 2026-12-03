@@ -1,5 +1,5 @@
 name: Feature or contract proposal
-description: Propose a standalone capability, provider integration, or contract amendment for portcullis
+description: Propose a standalone capability, provider integration, or contract amendment for ironpost
 title: "[proposal] "
 labels: ["enhancement"]
 body:
@@ -11,7 +11,7 @@ body:
     id: problem
     attributes:
       label: Operational problem or use case
-      description: Describe the concrete host or agent workflow this change enables while keeping `portcullis` standalone
+      description: Describe the concrete host or agent workflow this change enables while keeping `ironpost` standalone
     validations:
       required: true
   - type: textarea

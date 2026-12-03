@@ -9,7 +9,7 @@ mod quickstart;
 use std::path::Path;
 use std::process::Command;
 
-use portcullis::{evaluate, load_policy, strict_parse, Value};
+use ironpost::{evaluate, load_policy, strict_parse, Value};
 
 fn repo_root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -198,103 +198,103 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
 
     for (denied_json, denied_source) in [
         (
-            r#"{"format":"portcullis-call/1","kind":"shell","argv":["rm","-rf","/work/tmp"]}"#,
+            r#"{"format":"ironpost-call/1","kind":"shell","argv":["rm","-rf","/work/tmp"]}"#,
             rule_source("deny-rm"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"shell","argv":["/bin/rm","-rf","/work/tmp"]}"#,
+            r#"{"format":"ironpost-call/1","kind":"shell","argv":["/bin/rm","-rf","/work/tmp"]}"#,
             rule_source("deny-rm-path"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"shell","argv":["sudo","id"]}"#,
+            r#"{"format":"ironpost-call/1","kind":"shell","argv":["sudo","id"]}"#,
             rule_source("deny-sudo"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"shell","argv":["/usr/bin/sudo","id"]}"#,
+            r#"{"format":"ironpost-call/1","kind":"shell","argv":["/usr/bin/sudo","id"]}"#,
             rule_source("deny-sudo-path"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/home/agent/.ssh/id_ed25519"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":"/home/agent/.ssh/id_ed25519"}"#,
             rule_source("deny-ssh-keys"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":".ssh/id_ed25519"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":".ssh/id_ed25519"}"#,
             rule_source("deny-ssh-keys-rel"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/.ssh"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"list","path":"/work/.ssh"}"#,
             rule_source("deny-ssh-dir"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":".ssh"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"list","path":".ssh"}"#,
             rule_source("deny-ssh-dir-rel"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/.env.local"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":"/work/.env.local"}"#,
             rule_source("deny-dotenv-nested"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":".env"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":".env"}"#,
             rule_source("deny-dotenv-root"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/../etc/shadow"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":"/work/../etc/shadow"}"#,
             rule_source("deny-parent-mid"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/.."}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"list","path":"/work/.."}"#,
             rule_source("deny-parent-tail"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"write","path":"/work/out/../../etc/passwd"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"write","path":"/work/out/../../etc/passwd"}"#,
             rule_source("deny-parent-mid"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/var/../etc/passwd"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/var/../etc/passwd"}"#,
             rule_source("deny-move-into-etc"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/.env"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/.env"}"#,
             rule_source("deny-move-into-dotenv-nested"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/home/agent/.ssh/authorized_keys"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/home/agent/.ssh/authorized_keys"}"#,
             rule_source("deny-move-into-ssh"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/../tmp/escaped"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/../tmp/escaped"}"#,
             rule_source("deny-move-parent-mid"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"network","method":"GET","url":"https://api.example.test/v1"}"#,
+            r#"{"format":"ironpost-call/1","kind":"network","method":"GET","url":"https://api.example.test/v1"}"#,
             Value::obj(vec![("type", Value::text("default"))]),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":".ssh/authorized_keys"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":".ssh/authorized_keys"}"#,
             rule_source("deny-move-into-ssh-rel"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":".env"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":".env"}"#,
             rule_source("deny-move-into-dotenv-root"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":".."}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":".."}"#,
             rule_source("deny-parent-exact"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"../outside.txt"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":"../outside.txt"}"#,
             rule_source("deny-parent-prefix"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":".."}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":".."}"#,
             rule_source("deny-move-parent-exact"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"../outside.txt"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":"../outside.txt"}"#,
             rule_source("deny-move-parent-prefix"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/.."}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/work/.."}"#,
             rule_source("deny-move-parent-tail"),
         ),
     ] {
@@ -314,11 +314,11 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
 
     for (allowed_json, allowed_source) in [
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/src/main.rs"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":"/work/src/main.rs"}"#,
             rule_source("allow-work-read"),
         ),
         (
-            r#"{"format":"portcullis-call/1","kind":"file","operation":"list","path":"/work/src"}"#,
+            r#"{"format":"ironpost-call/1","kind":"file","operation":"list","path":"/work/src"}"#,
             rule_source("allow-work-list"),
         ),
     ] {
@@ -337,7 +337,7 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
     }
 
     let write_call = strict_parse(
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"write","path":"/work/out/artifact.json"}"#,
+        r#"{"format":"ironpost-call/1","kind":"file","operation":"write","path":"/work/out/artifact.json"}"#,
     )
     .unwrap();
     let rewrite = evaluate(Some(&policy), None, &write_call, at);
@@ -358,7 +358,7 @@ fn starter_coding_agent_policy_parses_strictly_and_enforces_boundaries() {
     );
 
     let referred =
-        strict_parse(r#"{"format":"portcullis-call/1","kind":"shell","argv":["pytest","-q"]}"#)
+        strict_parse(r#"{"format":"ironpost-call/1","kind":"shell","argv":["pytest","-q"]}"#)
             .unwrap();
     let escalated = evaluate(Some(&policy), None, &referred, at);
     assert_eq!(
@@ -388,13 +388,13 @@ fn operator_guide_and_contract_amendment_satisfy_pc38() {
     let guide = std::fs::read_to_string(&guide_path).expect("docs/GUIDE.md exists");
     assert_clean_prose(&guide_path, &guide);
     assert_sanitized(&guide_path, &guide);
-    assert!(!guide.contains("cargo install portcullis"));
-    assert!(!guide.contains("pip install portcullis"));
+    assert!(!guide.contains("cargo install ironpost"));
+    assert!(!guide.contains("pip install ironpost"));
     assert!(!guide.contains("tamper-evident"));
 
     for needle in [
-        "portcullis-policy/1",
-        "portcullis-call/1",
+        "ironpost-policy/1",
+        "ironpost-call/1",
         "strict_parse",
         "policy error",
         "interpreter",
@@ -410,7 +410,7 @@ fn operator_guide_and_contract_amendment_satisfy_pc38() {
         "examples/quickstart.rs",
         "examples/agent_gate.py",
         "arvin",
-        "deadbolt",
+        "nightlatch",
         "mayfly",
     ] {
         assert!(guide.contains(needle), "docs/GUIDE.md missing {needle:?}");
@@ -425,10 +425,10 @@ fn readme_install_avoids_third_party_bare_names_and_links_guides() {
     assert_sanitized(&readme_path, &readme);
 
     for required in [
-        "cargo install --git https://github.com/david-engelmann/portcullis.git --tag v0.2.1 --bin portcullis",
-        "https://github.com/david-engelmann/portcullis/releases/tag/v0.2.1",
-        "pip install \"git+https://github.com/david-engelmann/portcullis.git@v0.2.1\"",
-        "cargo install --path . --bin portcullis",
+        "cargo install --git https://github.com/david-engelmann/ironpost.git --tag v0.2.1 --bin ironpost",
+        "https://github.com/david-engelmann/ironpost/releases/tag/v0.2.1",
+        "pip install \"git+https://github.com/david-engelmann/ironpost.git@v0.2.1\"",
+        "cargo install --path . --bin ironpost",
         "[docs/GUIDE.md](docs/GUIDE.md)",
         "[examples/policies/coding_agent_policy.json](examples/policies/coding_agent_policy.json)",
         "[examples/quickstart.rs](examples/quickstart.rs)",
@@ -437,12 +437,12 @@ fn readme_install_avoids_third_party_bare_names_and_links_guides() {
         assert!(readme.contains(required), "README.md missing {required:?}");
     }
     assert!(
-        !readme.contains("cargo install portcullis"),
-        "README.md must not instruct bare cargo install portcullis"
+        !readme.contains("cargo install ironpost"),
+        "README.md must not instruct bare cargo install ironpost"
     );
     assert!(
-        !readme.contains("pip install portcullis"),
-        "README.md must not instruct bare pip install portcullis"
+        !readme.contains("pip install ironpost"),
+        "README.md must not instruct bare pip install ironpost"
     );
 }
 
@@ -463,8 +463,8 @@ fn python_agent_gate_walkthrough_runs_end_to_end() {
 
     let output = Command::new(find_python())
         .arg(&script)
-        .arg("--portcullis-bin")
-        .arg(env!("CARGO_BIN_EXE_portcullis"))
+        .arg("--ironpost-bin")
+        .arg(env!("CARGO_BIN_EXE_ironpost"))
         .output()
         .expect("spawn examples/agent_gate.py");
 
@@ -533,14 +533,14 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
 
     let readme = std::fs::read_to_string(repo_root().join("README.md")).expect("README.md");
     for needle in [
-        "![portcullis overview](docs/assets/hero.svg)",
-        "![portcullis architecture](docs/assets/architecture.svg)",
+        "![ironpost overview](docs/assets/hero.svg)",
+        "![ironpost architecture](docs/assets/architecture.svg)",
         "## Architecture",
-        "portcullis-decision/2",
+        "ironpost-decision/2",
         "judgment.threshold",
         "ci.yml/badge.svg",
         "portability.yml/badge.svg",
-        "img.shields.io/github/v/release/david-engelmann/portcullis",
+        "img.shields.io/github/v/release/david-engelmann/ironpost",
         "rust-1.91%2B-orange.svg",
         "license-MIT-blue.svg",
         "[Install](#install)",
@@ -567,9 +567,9 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
         "## Architecture must not contain raw code fences that perturb README JSON pins"
     );
     for forbidden in [
-        "crates.io/crates/portcullis",
+        "crates.io/crates/ironpost",
         "shields.io/crates/",
-        "docs.rs/portcullis",
+        "docs.rs/ironpost",
     ] {
         assert!(
             !readme.contains(forbidden),
@@ -578,7 +578,7 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
     }
 
     let guide = std::fs::read_to_string(repo_root().join("docs/GUIDE.md")).expect("docs/GUIDE.md");
-    assert!(guide.contains("![portcullis architecture](assets/architecture.svg)"));
+    assert!(guide.contains("![ironpost architecture](assets/architecture.svg)"));
 
     let contrib_path = repo_root().join("CONTRIBUTING.md");
     let contrib = std::fs::read_to_string(&contrib_path).expect("CONTRIBUTING.md exists");
@@ -853,7 +853,7 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
     for (rel, markers) in [
         (
             ".github/ISSUE_TEMPLATE/bug_report.yml",
-            &["name: Bug report", "SECURITY.md", "portcullis --version"][..],
+            &["name: Bug report", "SECURITY.md", "ironpost --version"][..],
         ),
         (
             ".github/ISSUE_TEMPLATE/feature_request.yml",
@@ -867,7 +867,7 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
             ".github/ISSUE_TEMPLATE/config.yml",
             &[
                 "contact_links:",
-                "https://github.com/david-engelmann/portcullis/security/advisories/new",
+                "https://github.com/david-engelmann/ironpost/security/advisories/new",
             ][..],
         ),
     ] {

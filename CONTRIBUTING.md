@@ -1,6 +1,6 @@
-# Contributing to Portcullis
+# Contributing to Ironpost
 
-Thank you for contributing to `portcullis`. Read [README.md](README.md), [CONTRACT.md](CONTRACT.md), and [AGENTS.md](AGENTS.md) before making changes so every pull request preserves the guarantees and conventions of the repository.
+Thank you for contributing to `ironpost`. Read [README.md](README.md), [CONTRACT.md](CONTRACT.md), and [AGENTS.md](AGENTS.md) before making changes so every pull request preserves the guarantees and conventions of the repository.
 
 ## Toolchain and prerequisites
 

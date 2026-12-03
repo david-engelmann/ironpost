@@ -1,12 +1,12 @@
 {
   "at": "2026-11-02T10:00:00+00:00",
-  "call_digest": "sha256:b862a8cfad0c1eebea3fd8904c455c2dee7d89011f37f61ce0398c22b678e283",
+  "call_digest": "sha256:10b4ad0f2418dfb6fc9e7246eb6dea4b83f5097702b530650b044ca386e1ebfd",
   "decision": "rewrite",
-  "format": "portcullis-decision/1",
+  "format": "ironpost-decision/1",
   "interpreter": false,
   "reason": "writes land in staging",
   "rewritten_call": {
-    "format": "portcullis-call/1",
+    "format": "ironpost-call/1",
     "kind": "file",
     "operation": "write",
     "path": "/work/staging/out.txt"

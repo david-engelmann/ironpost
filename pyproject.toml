@@ -3,7 +3,7 @@ requires = ["maturin>=1.5,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "portcullis"
+name = "ironpost"
 version = "0.2.1"
 description = "A local tool-call firewall that sits between an agent and your machine, allowing, denying, or rewriting shell, file, and network calls by rule, and referring the calls its rules leave open to a decision model."
 readme = "README.md"
@@ -18,14 +18,14 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/david-engelmann/portcullis"
-Repository = "https://github.com/david-engelmann/portcullis"
-Changelog = "https://github.com/david-engelmann/portcullis/blob/main/CHANGELOG.md"
-Issues = "https://github.com/david-engelmann/portcullis/issues"
+Homepage = "https://github.com/david-engelmann/ironpost"
+Repository = "https://github.com/david-engelmann/ironpost"
+Changelog = "https://github.com/david-engelmann/ironpost/blob/main/CHANGELOG.md"
+Issues = "https://github.com/david-engelmann/ironpost/issues"
 
 [tool.maturin]
 manifest-path = "bindings/Cargo.toml"
-module-name = "portcullis._portcullis"
+module-name = "ironpost._ironpost"
 python-source = "python"
 features = ["extension-module"]
 exclude = ["tests/fixtures/**", ".github/**"]

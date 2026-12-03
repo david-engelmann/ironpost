@@ -10,7 +10,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use portcullis::{canonical, JudgeTransport, TransportError, Value};
+use ironpost::{canonical, JudgeTransport, TransportError, Value};
 
 pub fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -51,7 +51,7 @@ pub fn run_cli(arguments: &[&str], stdin_text: Option<&str>) -> CliOutput {
 }
 
 pub fn run_cli_bytes(arguments: &[&str], stdin_bytes: Option<Vec<u8>>) -> CliOutput {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_portcullis"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ironpost"));
     command
         .args(arguments)
         .current_dir(root())

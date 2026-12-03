@@ -2,7 +2,7 @@
 //! repo was seeded with, brought up to the current fleet
 //! standard. Each test names the same fact its Python original
 //! named, with the strengthenings the fleet folded in after
-//! portcullis's Round 1 suite was written, three of them landing
+//! ironpost's Round 1 suite was written, three of them landing
 //! with this port: the job level if false pin, the wrong arc
 //! label pin, and the CI credential hygiene pin. Two facts
 //! changed with the Rust conversion and the change is stated
@@ -30,7 +30,7 @@ fn read(name: &str) -> String {
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
-    common::temp_dir_with("portcullis-setup-test", tag)
+    common::temp_dir_with("ironpost-setup-test", tag)
 }
 
 #[test]
@@ -46,11 +46,11 @@ fn license_starts_with_mit_heading() {
 }
 
 #[test]
-fn agents_has_marker_and_portcullis_annex_below_it() {
+fn agents_has_marker_and_ironpost_annex_below_it() {
     let text = read("AGENTS.md");
     assert!(text.contains(MARKER));
     let annex = text.split(MARKER).nth(1).unwrap();
-    assert!(annex.contains("portcullis"));
+    assert!(annex.contains("ironpost"));
     assert!(annex.contains("CONTRACT.md"));
     assert!(annex.contains("guards the calls"));
 }
@@ -1172,13 +1172,13 @@ fn pc37_release_packaging_metadata_and_version_parity() {
     for required in [
         "version = \"0.2.1\"",
         "rust-version = \"1.91\"",
-        "default-run = \"portcullis\"",
+        "default-run = \"ironpost\"",
         "readme = \"README.md\"",
-        "repository = \"https://github.com/david-engelmann/portcullis\"",
-        "homepage = \"https://github.com/david-engelmann/portcullis\"",
-        // Recorded correction: bare portcullis on crates.io belongs to another project,
+        "repository = \"https://github.com/david-engelmann/ironpost\"",
+        "homepage = \"https://github.com/david-engelmann/ironpost\"",
+        // Recorded correction: bare ironpost on crates.io belongs to another project,
         // so Cargo.toml points documentation at this repository's README.
-        "documentation = \"https://github.com/david-engelmann/portcullis#readme\"",
+        "documentation = \"https://github.com/david-engelmann/ironpost#readme\"",
         "keywords = [",
         "categories = [",
         "\".github/**\"",
@@ -1199,21 +1199,18 @@ fn pc37_release_packaging_metadata_and_version_parity() {
     assert!(pyproject.contains("manifest-path = \"bindings/Cargo.toml\""));
     assert!(pyproject.contains("python-source = \"python\""));
     assert!(pyproject.contains("[project.urls]"));
-    let init_py = read("python/portcullis/__init__.py");
+    let init_py = read("python/ironpost/__init__.py");
     assert!(init_py.contains("__version__ = \"0.2.1\""));
     assert!(init_py.contains("\"__version__\""));
-    assert!(root().join("python/portcullis/py.typed").is_file());
-    assert!(root().join("python/portcullis/__init__.pyi").is_file());
+    assert!(root().join("python/ironpost/py.typed").is_file());
+    assert!(root().join("python/ironpost/__init__.pyi").is_file());
 
-    let ver_out = Command::new(env!("CARGO_BIN_EXE_portcullis"))
+    let ver_out = Command::new(env!("CARGO_BIN_EXE_ironpost"))
         .arg("--version")
         .output()
         .unwrap();
     assert_eq!(ver_out.status.code(), Some(0));
-    assert_eq!(
-        String::from_utf8_lossy(&ver_out.stdout),
-        "portcullis 0.2.1\n"
-    );
+    assert_eq!(String::from_utf8_lossy(&ver_out.stdout), "ironpost 0.2.1\n");
 
     let changelog = read("CHANGELOG.md");
     assert!(changelog.contains("## 0.2.1"));

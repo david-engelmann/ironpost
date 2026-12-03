@@ -35,9 +35,9 @@ jobs:
           cargo = tomllib.loads(pathlib.Path("Cargo.toml").read_text(encoding="utf-8"))
           bind_cargo = tomllib.loads(pathlib.Path("bindings/Cargo.toml").read_text(encoding="utf-8"))
           pyproject = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
-          init_py = pathlib.Path("python/portcullis/__init__.py").read_text(encoding="utf-8")
+          init_py = pathlib.Path("python/ironpost/__init__.py").read_text(encoding="utf-8")
           m = re.search(r'^__version__\s*=\s*"([^"]+)"', init_py, re.M)
-          assert m is not None, "missing __version__ in python/portcullis/__init__.py"
+          assert m is not None, "missing __version__ in python/ironpost/__init__.py"
           ver = cargo["package"]["version"]
           assert bind_cargo["package"]["version"] == ver, "bindings/Cargo.toml version mismatch"
           assert pyproject["project"]["version"] == ver, "pyproject.toml version mismatch"
@@ -56,7 +56,7 @@ jobs:
       - name: Run the linter
         run: cargo clippy --all-targets -- -D warnings
       - name: Verify crate packaging
-        run: cargo package --locked -p portcullis
+        run: cargo package --locked -p ironpost
       - name: Build the Python binding and run the smoke suite
         env:
           VIRTUAL_ENV: ${{ github.workspace }}/.venv-binding
@@ -104,17 +104,17 @@ jobs:
           ARCHIVE_KIND: ${{ matrix.archive }}
         shell: bash
         run: |
-          cargo build --release --locked --bin portcullis --target "$TARGET_TRIPLE"
+          cargo build --release --locked --bin ironpost --target "$TARGET_TRIPLE"
           python - <<'PY'
           import hashlib, os, pathlib, tarfile, tomllib, zipfile
           ver = tomllib.loads(pathlib.Path("Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
           target = os.environ["TARGET_TRIPLE"]
           kind = os.environ["ARCHIVE_KIND"]
-          exe = "portcullis.exe" if "windows" in target else "portcullis"
+          exe = "ironpost.exe" if "windows" in target else "ironpost"
           bin_path = pathlib.Path("target") / target / "release" / exe
           out_dir = pathlib.Path("release-staging")
           out_dir.mkdir(parents=True, exist_ok=True)
-          stem = f"portcullis-v{ver}-{target}"
+          stem = f"ironpost-v{ver}-{target}"
           if kind == "zip":
               archive_path = out_dir / f"{stem}.zip"
               with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -172,11 +172,11 @@ jobs:
         run: |
           python - <<'PY'
           import pathlib, zipfile
-          wheels = list(pathlib.Path("dist").glob("portcullis-*.whl"))
+          wheels = list(pathlib.Path("dist").glob("ironpost-*.whl"))
           assert len(wheels) == 1, f"expected 1 wheel, found {wheels}"
           with zipfile.ZipFile(wheels[0]) as zf:
               names = set(zf.namelist())
-              for req in ("portcullis/__init__.py", "portcullis/py.typed", "portcullis/__init__.pyi"):
+              for req in ("ironpost/__init__.py", "ironpost/py.typed", "ironpost/__init__.pyi"):
                   assert req in names, f"missing {req} in {wheels[0]}: {sorted(names)}"
               assert any(n.endswith("/LICENSE") or n == "LICENSE" for n in names), f"missing LICENSE in {wheels[0]}"
           PY
@@ -222,10 +222,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
           toolchain: "1.91.1"
-      - name: Publish portcullis crate to crates.io
+      - name: Publish ironpost crate to crates.io
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: cargo publish --locked -p portcullis
+        run: cargo publish --locked -p ironpost
 
   publish-pypi:
     needs: [verify, binaries, wheels, sdist]

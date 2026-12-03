@@ -1,4 +1,4 @@
-//! Core logic for portcullis, the tool call gate.
+//! Core logic for ironpost, the tool call gate.
 //!
 //! One policy document and one call document go in and one
 //! decision record comes out. The decision is reached in the
@@ -41,15 +41,15 @@ pub mod value;
 pub mod writer;
 
 /// The format tag every call record carries.
-pub const CALL_FORMAT: &str = "portcullis-call/1";
+pub const CALL_FORMAT: &str = "ironpost-call/1";
 /// The format tag every policy document carries.
-pub const POLICY_FORMAT: &str = "portcullis-policy/1";
+pub const POLICY_FORMAT: &str = "ironpost-policy/1";
 /// The format tag of a decision the rules or the default settle.
-pub const DECISION_FORMAT: &str = "portcullis-decision/1";
+pub const DECISION_FORMAT: &str = "ironpost-decision/1";
 /// The format tag of a decision a referral to a decision model settles.
-pub const DECISION_FORMAT_2: &str = "portcullis-decision/2";
+pub const DECISION_FORMAT_2: &str = "ironpost-decision/2";
 /// The format tag of the sampling audit record.
-pub const AUDIT_FORMAT: &str = "portcullis-audit/1";
+pub const AUDIT_FORMAT: &str = "ironpost-audit/1";
 
 /// The default System One decision model when a policy judgment block omits model under PC-35.
 pub const DEFAULT_JUDGE_MODEL: &str = "jev-1.14.0";

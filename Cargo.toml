@@ -4,28 +4,28 @@ default-members = [".", "bindings"]
 resolver = "2"
 
 [package]
-name = "portcullis"
+name = "ironpost"
 version = "0.2.1"
 edition = "2021"
 rust-version = "1.91"
-default-run = "portcullis"
+default-run = "ironpost"
 description = "A local tool-call firewall that sits between an agent and your machine, allowing, denying, or rewriting shell, file, and network calls by rule, and referring the calls its rules leave open to a decision model."
 license = "MIT"
 readme = "README.md"
-repository = "https://github.com/david-engelmann/portcullis"
-homepage = "https://github.com/david-engelmann/portcullis"
-documentation = "https://github.com/david-engelmann/portcullis#readme"
+repository = "https://github.com/david-engelmann/ironpost"
+homepage = "https://github.com/david-engelmann/ironpost"
+documentation = "https://github.com/david-engelmann/ironpost#readme"
 keywords = ["agent", "firewall", "policy", "security", "audit"]
 categories = ["command-line-utilities", "development-tools"]
 exclude = [".github/**", "bindings/**", "python/**", "pyproject.toml", "tests/fixtures/**"]
 
 [lib]
-name = "portcullis"
+name = "ironpost"
 path = "src/lib.rs"
 
 [[bin]]
-name = "portcullis"
-path = "src/bin/portcullis.rs"
+name = "ironpost"
+path = "src/bin/ironpost.rs"
 
 [[bin]]
 name = "codepoint_scan"

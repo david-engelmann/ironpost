@@ -1,4 +1,4 @@
-//! The thin Python binding over the portcullis crate.
+//! The thin Python binding over the ironpost crate.
 //!
 //! The binding carries three operations, the three provider
 //! codec functions and two model constants of obligation PC-35,
@@ -15,14 +15,14 @@
 //! reads from files. The library loads the policy, evaluates
 //! the call, and the binding appends the decision to the audit
 //! log through the library before returning the decision as a
-//! plain dictionary in the portcullis-decision/1 shape, or in
-//! the portcullis-decision/2 shape where a referral decided
+//! plain dictionary in the ironpost-decision/1 shape, or in
+//! the ironpost-decision/2 shape where a referral decided
 //! the call. The function `read_log` returns the records of
 //! an audit log as a
 //! list of plain dictionaries and refuses a corrupt log with
 //! the same words the command line tool refuses it with. The
 //! function `audit_log` returns the sampling report of one
-//! audit log as a plain dictionary in the portcullis-audit/1
+//! audit log as a plain dictionary in the ironpost-audit/1
 //! shape, ranking the records the model confidently allowed
 //! by their recorded scores and counting every other record,
 //! and it writes nothing and refuses a corrupt log with the
@@ -81,7 +81,7 @@
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
-use portcullis_core::{
+use ironpost_core::{
     append_decision, canonical, evaluate, evaluate_with_transport, load_policy, DecisionProvider,
     JudgeTransport, LogReadError, Policy, TransportError, Value, DEFAULT_JUDGE_MODEL, JUDGE_MODELS,
 };
@@ -91,14 +91,14 @@ use pyo3::prelude::*;
 use pyo3::types::{IntoPyDict, PyBool, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
 
 create_exception!(
-    portcullis,
-    PortcullisError,
+    ironpost,
+    IronpostError,
     PyException,
-    "The base class of every refusal the portcullis binding raises."
+    "The base class of every refusal the ironpost binding raises."
 );
-create_exception!(portcullis, CallerError, PortcullisError, "A caller error, carrying the words of the library error the command line tool answers at exit 2.");
-create_exception!(portcullis, LogAppendError, PortcullisError, "A decision that could not be appended to the audit log, carrying the full sentence the command line tool prints for the failure.");
-create_exception!(portcullis, LogCorruptionError, PortcullisError, "An audit log that does not read back whole, carrying the full sentence the command line tool prints for the corruption.");
+create_exception!(ironpost, CallerError, IronpostError, "A caller error, carrying the words of the library error the command line tool answers at exit 2.");
+create_exception!(ironpost, LogAppendError, IronpostError, "A decision that could not be appended to the audit log, carrying the full sentence the command line tool prints for the failure.");
+create_exception!(ironpost, LogCorruptionError, IronpostError, "An audit log that does not read back whole, carrying the full sentence the command line tool prints for the corruption.");
 
 // The reader's own bounds and refusal words, mirrored because
 // the conversion stands in for the reader on this surface.
@@ -533,13 +533,13 @@ fn append_decision_sentence(log: &Path, decision: &Value) -> Result<(), String> 
 /// The policy document and the call document cross as Python
 /// values, dicts in the common case, and the instant is stated
 /// as ISO 8601 text and recorded verbatim. The decision comes
-/// back as a plain dictionary in the portcullis-decision/1
+/// back as a plain dictionary in the ironpost-decision/1
 /// shape, and it stands in the audit log at the given path
 /// before the function returns, appended by the library under
 /// its lock exactly as the command line tool appends it. The
 /// optional transport keyword hands the library a callable
 /// judge transport, and a decision a referral decides then
-/// comes back in the portcullis-decision/2 shape, whether
+/// comes back in the ironpost-decision/2 shape, whether
 /// the model answered or the referral landed on its
 /// fallback.
 #[pyfunction]
@@ -621,7 +621,7 @@ fn log_read_failure(error: LogReadError) -> PyErr {
 #[pyfunction]
 fn read_log(py: Python<'_>, log: PathBuf) -> PyResult<Vec<Py<PyDict>>> {
     let records = py
-        .detach(|| portcullis_core::read_log(&log))
+        .detach(|| ironpost_core::read_log(&log))
         .map_err(log_read_failure)?;
     let mut converted = Vec::with_capacity(records.len());
     for record in &records {
@@ -633,7 +633,7 @@ fn read_log(py: Python<'_>, log: PathBuf) -> PyResult<Vec<Py<PyDict>>> {
 /// Audit one audit log and return the sampling report.
 ///
 /// The report comes back as a plain dictionary in the
-/// portcullis-audit/1 shape, and the audit writes nothing.
+/// ironpost-audit/1 shape, and the audit writes nothing.
 /// The sample size is compared as a Python integer before it
 /// is converted, so no integer a caller can name escapes the
 /// standing family. A boolean refuses as a type error,
@@ -674,7 +674,7 @@ fn audit_log(py: Python<'_>, log: PathBuf, sample: &Bound<'_, PyAny>) -> PyResul
         sample.extract::<usize>()?
     };
     let report = py
-        .detach(|| portcullis_core::audit_log(&log, named))
+        .detach(|| ironpost_core::audit_log(&log, named))
         .map_err(log_read_failure)?;
     let dict = dict_to_py(py, &report)?;
     if above_word {
@@ -711,7 +711,7 @@ fn parse_provider_arg(
 #[pyfunction]
 fn detect_provider(model: &Bound<'_, PyString>) -> PyResult<&'static str> {
     let text = extract_py_str(model)?;
-    Ok(portcullis_core::detect_provider(&text).as_str())
+    Ok(ironpost_core::detect_provider(&text).as_str())
 }
 
 /// Format a canonical PC-26 referral request string or dict into provider wire JSON.
@@ -731,7 +731,7 @@ fn format_provider_request(
         })?;
         String::from_utf8(canonical(&value)).unwrap()
     };
-    portcullis_core::format_provider_request(&raw, resolved_provider)
+    ironpost_core::format_provider_request(&raw, resolved_provider)
         .map_err(|err| CallerError::new_err(err.0))
 }
 
@@ -749,12 +749,12 @@ fn normalize_provider_reply(
         Some(m) => Some(extract_py_str(m)?),
         None => None,
     };
-    portcullis_core::normalize_provider_reply(&reply_text, resolved_provider, model_text.as_deref())
+    ironpost_core::normalize_provider_reply(&reply_text, resolved_provider, model_text.as_deref())
         .map_err(|err| CallerError::new_err(err.0))
 }
 
 #[pymodule]
-fn _portcullis(m: &Bound<'_, PyModule>) -> PyResult<()> {
+fn _ironpost(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("DEFAULT_JUDGE_MODEL", DEFAULT_JUDGE_MODEL)?;
     m.add("JUDGE_MODELS", PyTuple::new(m.py(), JUDGE_MODELS)?)?;
     m.add_function(wrap_pyfunction!(check, m)?)?;
@@ -763,7 +763,7 @@ fn _portcullis(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(detect_provider, m)?)?;
     m.add_function(wrap_pyfunction!(format_provider_request, m)?)?;
     m.add_function(wrap_pyfunction!(normalize_provider_reply, m)?)?;
-    m.add("PortcullisError", m.py().get_type::<PortcullisError>())?;
+    m.add("IronpostError", m.py().get_type::<IronpostError>())?;
     m.add("CallerError", m.py().get_type::<CallerError>())?;
     m.add("LogAppendError", m.py().get_type::<LogAppendError>())?;
     m.add(

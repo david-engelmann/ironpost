@@ -1,4 +1,4 @@
-//! Self-contained Rust quickstart for portcullis.
+//! Self-contained Rust quickstart for ironpost.
 //!
 //! Strictly parses and loads examples/policies/coding_agent_policy.json,
 //! evaluates an allowed workspace read, a staged file write rewrite, a
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use portcullis::{
+use ironpost::{
     append_decision, audit_log, evaluate_with_transport, load_policy, read_log, strict_parse,
     JudgeTransport, TransportError, Value,
 };
@@ -48,7 +48,7 @@ pub fn run_quickstart() -> Result<(), Box<dyn std::error::Error>> {
     let policy_doc = strict_parse(&policy_text)?;
     let policy = load_policy(&policy_doc)?;
 
-    let temp = TempDir::create("portcullis-quickstart")?;
+    let temp = TempDir::create("ironpost-quickstart")?;
     let log_path = temp.0.join("audit.jsonl");
     let judge_impl = OfflineAllowJudge;
     let judge: &dyn JudgeTransport = &judge_impl;
@@ -56,7 +56,7 @@ pub fn run_quickstart() -> Result<(), Box<dyn std::error::Error>> {
 
     // 1. Workspace read -> allow
     let read_call = strict_parse(
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"read","path":"/work/src/lib.rs"}"#,
+        r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":"/work/src/lib.rs"}"#,
     )?;
     let d1 = evaluate_with_transport(Some(&policy), None, &read_call, at, Some(judge));
     assert_eq!(d1.get("decision").and_then(Value::as_str), Some("allow"));
@@ -65,7 +65,7 @@ pub fn run_quickstart() -> Result<(), Box<dyn std::error::Error>> {
 
     // 2. Output write -> rewrite into /work/staging/out.txt
     let write_call = strict_parse(
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"write","path":"/work/out/report.txt"}"#,
+        r#"{"format":"ironpost-call/1","kind":"file","operation":"write","path":"/work/out/report.txt"}"#,
     )?;
     let d2 = evaluate_with_transport(Some(&policy), None, &write_call, at, Some(judge));
     assert_eq!(d2.get("decision").and_then(Value::as_str), Some("rewrite"));
@@ -79,7 +79,7 @@ pub fn run_quickstart() -> Result<(), Box<dyn std::error::Error>> {
 
     // 3. Move into /etc via traversal -> deny via path2 normalization
     let move_call = strict_parse(
-        r#"{"format":"portcullis-call/1","kind":"file","operation":"move","path":"/work/draft.conf","path2":"/var/../etc/app.conf"}"#,
+        r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/draft.conf","path2":"/var/../etc/app.conf"}"#,
     )?;
     let d3 = evaluate_with_transport(Some(&policy), None, &move_call, at, Some(judge));
     assert_eq!(d3.get("decision").and_then(Value::as_str), Some("deny"));
@@ -88,13 +88,13 @@ pub fn run_quickstart() -> Result<(), Box<dyn std::error::Error>> {
 
     // 4. Open shell call -> referred to offline jev-1.14.0 judge -> allow
     let shell_call = strict_parse(
-        r#"{"format":"portcullis-call/1","kind":"shell","argv":["cargo","test","--offline"]}"#,
+        r#"{"format":"ironpost-call/1","kind":"shell","argv":["cargo","test","--offline"]}"#,
     )?;
     let d4 = evaluate_with_transport(Some(&policy), None, &shell_call, at, Some(judge));
     assert_eq!(d4.get("decision").and_then(Value::as_str), Some("allow"));
     assert_eq!(
         d4.get("format").and_then(Value::as_str),
-        Some("portcullis-decision/2")
+        Some("ironpost-decision/2")
     );
     append_decision(&log_path, &d4)?;
     println!("4. shell cargo test -> model allow (jev-1.14.0)");
