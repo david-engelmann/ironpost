@@ -59,6 +59,8 @@ Portcullis depends on none of these. The [Optional composition](#optional-compos
 ## Docs
 
 - [docs/GUIDE.md](docs/GUIDE.md), the operator and policy authoring guide.
+- [docs/design.md](docs/design.md), what the tool is, why it matters, how the gate decides, and the numbers measured with commands you can rerun.
+- [docs/README.md](docs/README.md) and [examples/README.md](examples/README.md), the index of the docs and of the examples with their captured output.
 - [CONTRACT.md](CONTRACT.md), the obligations the gate, the referral, and the sampling audit meet.
 - [EXHIBIT.md](EXHIBIT.md), the doctrine wording every referral request is built from.
 - [examples/](examples), the Rust quickstart, the Python agent gate, the live decision judge, and the policy template.
