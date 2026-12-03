@@ -1,10 +1,12 @@
-# portcullis
+# ironpost
 
 ![portcullis overview](docs/assets/hero.svg)
 
 A local tool-call firewall that sits between an agent and your machine, allowing, denying, or rewriting shell, file, and network calls by rule, and referring the calls its rules leave open to a decision model.
 
 Portcullis is one local binary backed by a Rust library, with a thin Python binding over the same library. A harness or a person hands it a policy and one structured call record. It answers with one decision record, appends that record to an audit log, and executes nothing itself.
+
+This repo is ironpost. The crate, the binary, the Python package, and the decision record formats are named portcullis, so the commands and the prose below say portcullis.
 
 [![CI](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/portcullis/actions/workflows/portability.yml) [![Release v0.2.1](https://img.shields.io/github/v/release/david-engelmann/portcullis)](https://github.com/david-engelmann/portcullis/releases/tag/v0.2.1) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
