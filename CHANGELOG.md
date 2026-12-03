@@ -2,6 +2,10 @@
 
 All notable changes to ironpost are recorded in this file.
 
+## Unreleased
+
+- The project is renamed to ironpost throughout, covering the crate, the binding crate, the binary, the Python package and its native module, and the call, policy, decision, and audit format tags. A call carrying an earlier format tag is denied as malformed, an audit log written under the earlier tags is refused as corrupt, and call digests recorded before the rename differ from the digests this build computes, because the format tag is part of every hashed call. This is deliberate, and no compatibility path is kept. The release entries below are written with the current names, and the releases they describe shipped the identifiers that were current when they were cut.
+
 ## 0.2.1 on 2026-12-02
 
 - README Status sentence brought to the full contract range, stating obligations `PC-1` through `PC-39` including the operator guide and visual asset obligations landed after the 0.2.0 sentence was written, under `PC-38` and `PC-39`.

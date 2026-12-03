@@ -71,6 +71,13 @@ cargo install --git https://github.com/david-engelmann/ironpost.git --tag v0.2.1
 pip install "git+https://github.com/david-engelmann/ironpost.git@v0.2.1"
 ```
 
+The v0.2.1 tag, its release archives, and its wheels predate the rename, so the crate, the binary, and the Python package they install still carry the earlier name. Until a release is cut from the renamed tree, install from main.
+
+```
+cargo install --git https://github.com/david-engelmann/ironpost.git --bin ironpost
+pip install "git+https://github.com/david-engelmann/ironpost.git"
+```
+
 From a local checkout, install the binary with Cargo.
 
 ```
