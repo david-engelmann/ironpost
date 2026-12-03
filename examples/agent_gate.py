@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone standard-library CLI gate walkthrough for portcullis.
+"""Standalone standard-library CLI gate walkthrough for ironpost.
 
 Evaluates allowed, rewritten, denied, and model-referred tool calls against
 examples/policies/coding_agent_policy.json in a temporary directory, verifies
@@ -18,31 +18,31 @@ import sys
 import tempfile
 
 
-def resolve_portcullis_bin(explicit: str | None) -> str:
+def resolve_ironpost_bin(explicit: str | None) -> str:
     if explicit:
         return explicit
-    env_bin = os.environ.get("CARGO_BIN_EXE_portcullis")
+    env_bin = os.environ.get("CARGO_BIN_EXE_ironpost")
     if env_bin:
         return env_bin
     repo_root = Path(__file__).resolve().parent.parent
-    exe_name = "portcullis.exe" if os.name == "nt" else "portcullis"
+    exe_name = "ironpost.exe" if os.name == "nt" else "ironpost"
     for profile in ("debug", "release"):
         candidate = repo_root / "target" / profile / exe_name
         if candidate.is_file():
             return str(candidate)
-    found = shutil.which("portcullis")
+    found = shutil.which("ironpost")
     if found:
         return found
     raise RuntimeError(
-        "portcullis binary not found; build with `cargo build --bin portcullis` or pass --portcullis-bin"
+        "ironpost binary not found; build with `cargo build --bin ironpost` or pass --ironpost-bin"
     )
 
 
-def run_portcullis(
-    portcullis_bin: str, expected_rc: int, *args: str
+def run_ironpost(
+    ironpost_bin: str, expected_rc: int, *args: str
 ) -> subprocess.CompletedProcess[str]:
     proc = subprocess.run(
-        [portcullis_bin, *args],
+        [ironpost_bin, *args],
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
@@ -50,7 +50,7 @@ def run_portcullis(
     )
     if proc.returncode != expected_rc:
         raise RuntimeError(
-            f"portcullis {' '.join(args)} exited {proc.returncode} (expected {expected_rc}): stdout={proc.stdout.strip()} stderr={proc.stderr.strip()}"
+            f"ironpost {' '.join(args)} exited {proc.returncode} (expected {expected_rc}): stdout={proc.stdout.strip()} stderr={proc.stderr.strip()}"
         )
     return proc
 
@@ -58,19 +58,19 @@ def run_portcullis(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="agent_gate.py",
-        description="Run a standalone CLI tool-call gate walkthrough with portcullis.",
+        description="Run a standalone CLI tool-call gate walkthrough with ironpost.",
     )
     parser.add_argument(
-        "--portcullis-bin",
+        "--ironpost-bin",
         default=None,
-        help="Path to the portcullis binary (defaults to CARGO_BIN_EXE_portcullis, target/debug or target/release, or PATH)",
+        help="Path to the ironpost binary (defaults to CARGO_BIN_EXE_ironpost, target/debug or target/release, or PATH)",
     )
     ns = parser.parse_args(argv)
-    portcullis_bin = resolve_portcullis_bin(ns.portcullis_bin)
+    ironpost_bin = resolve_ironpost_bin(ns.ironpost_bin)
     repo_root = Path(__file__).resolve().parent.parent
     policy_path = repo_root / "examples" / "policies" / "coding_agent_policy.json"
 
-    with tempfile.TemporaryDirectory(prefix="portcullis-gate-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="ironpost-gate-") as tmp:
         tmp_dir = Path(tmp)
         log_path = tmp_dir / "audit.jsonl"
 
@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         read_path.write_text(
             json.dumps(
                 {
-                    "format": "portcullis-call/1",
+                    "format": "ironpost-call/1",
                     "kind": "file",
                     "operation": "read",
                     "path": "/work/README.md",
@@ -88,8 +88,8 @@ def main(argv: list[str] | None = None) -> int:
             encoding="utf-8",
         )
         r1 = json.loads(
-            run_portcullis(
-                portcullis_bin,
+            run_ironpost(
+                ironpost_bin,
                 0,
                 "check",
                 "--policy",
@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
         write_path.write_text(
             json.dumps(
                 {
-                    "format": "portcullis-call/1",
+                    "format": "ironpost-call/1",
                     "kind": "file",
                     "operation": "write",
                     "path": "/work/out/patch.diff",
@@ -116,8 +116,8 @@ def main(argv: list[str] | None = None) -> int:
             encoding="utf-8",
         )
         r2 = json.loads(
-            run_portcullis(
-                portcullis_bin,
+            run_ironpost(
+                ironpost_bin,
                 0,
                 "check",
                 "--policy",
@@ -136,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
         move_path.write_text(
             json.dumps(
                 {
-                    "format": "portcullis-call/1",
+                    "format": "ironpost-call/1",
                     "kind": "file",
                     "operation": "move",
                     "path": "/work/tmp.conf",
@@ -146,8 +146,8 @@ def main(argv: list[str] | None = None) -> int:
             encoding="utf-8",
         )
         r3 = json.loads(
-            run_portcullis(
-                portcullis_bin,
+            run_ironpost(
+                ironpost_bin,
                 1,
                 "check",
                 "--policy",
@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         shell_path.write_text(
             json.dumps(
                 {
-                    "format": "portcullis-call/1",
+                    "format": "ironpost-call/1",
                     "kind": "shell",
                     "argv": ["git", "status"],
                 }
@@ -190,8 +190,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         judge_cmd = f'"{sys.executable}" "{reply_script}"'
         r4 = json.loads(
-            run_portcullis(
-                portcullis_bin,
+            run_ironpost(
+                ironpost_bin,
                 0,
                 "check",
                 "--policy",
@@ -208,14 +208,14 @@ def main(argv: list[str] | None = None) -> int:
         print("4. shell git status ->", r4["decision"], f"({r4['model']['model']})")
 
         # 5. Verify log and risk-ranked audit sampling
-        log_lines = run_portcullis(
-            portcullis_bin, 0, "log", "--log", str(log_path)
+        log_lines = run_ironpost(
+            ironpost_bin, 0, "log", "--log", str(log_path)
         ).stdout.splitlines()
         assert len(log_lines) == 4, log_lines
 
         audit = json.loads(
-            run_portcullis(
-                portcullis_bin, 0, "audit", "--log", str(log_path), "--sample", "2"
+            run_ironpost(
+                ironpost_bin, 0, "audit", "--log", str(log_path), "--sample", "2"
             ).stdout
         )
         assert audit["returned"] == 1, audit

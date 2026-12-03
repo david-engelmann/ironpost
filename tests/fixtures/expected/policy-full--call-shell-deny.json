@@ -1,8 +1,8 @@
 {
   "at": "2026-11-02T10:00:00+00:00",
-  "call_digest": "sha256:85b02c27042e96633fb1bf6f809b37fcfa3a1cc8afdcb51dacd2e601752bb23c",
+  "call_digest": "sha256:faa1cf18169f74c061829df7c4e9ce4561a4e687b15b50152ef1dfc5b06bad33",
   "decision": "deny",
-  "format": "portcullis-decision/1",
+  "format": "ironpost-decision/1",
   "interpreter": false,
   "reason": "removal is not run directly",
   "rewritten_call": null,

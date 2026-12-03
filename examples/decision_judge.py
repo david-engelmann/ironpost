@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone standard-library System One judge helper for portcullis under PC-35.
+"""Standalone standard-library System One judge helper for ironpost under PC-35.
 
 Reads a canonical PC-26 referral request from standard input, formats it for the
 selected System One provider, posts it over HTTPS, and writes a canonical PC-26

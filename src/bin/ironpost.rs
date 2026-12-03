@@ -1,4 +1,4 @@
-//! The command line for portcullis, a thin shell over the core.
+//! The command line for ironpost, a thin shell over the core.
 //!
 //! The three commands are check and log and audit. The check command reads
 //! one policy and one call, prints the decision record as one
@@ -19,16 +19,16 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use portcullis::{
+use ironpost::{
     append_decision, audit_log, canonical, evaluate, evaluate_with_transport, load_policy,
     read_log, strict_parse, CallerError, LogReadError, Policy, SubprocessTransport, Value,
 };
 
-const MAIN_USAGE: &str = "usage: portcullis [-h] [-V] {check,log,audit} ...";
+const MAIN_USAGE: &str = "usage: ironpost [-h] [-V] {check,log,audit} ...";
 const CHECK_USAGE: &str =
-    "usage: portcullis check [-h] --policy POLICY --log LOG [--judge COMMAND] [call]";
-const LOG_USAGE: &str = "usage: portcullis log [-h] --log LOG";
-const AUDIT_USAGE: &str = "usage: portcullis audit [-h] --log LOG --sample SAMPLE";
+    "usage: ironpost check [-h] --policy POLICY --log LOG [--judge COMMAND] [call]";
+const LOG_USAGE: &str = "usage: ironpost log [-h] --log LOG";
+const AUDIT_USAGE: &str = "usage: ironpost audit [-h] --log LOG --sample SAMPLE";
 const CHECK_HELP: &str = "The judge command is an external program the check command consults for a call the policy refers. It runs through the system shell, so the value may name a program together with its arguments. It receives the request document on its standard input as one canonical line and answers with the reply body on its standard output, under a timeout of thirty seconds the library fixes. With no judge command configured, every referred call is decided on the no transport fallback.";
 const AUDIT_HELP: &str = "The audit ranks recorded calls by their recorded scores and decides nothing. It reads the audit log whole and prints one report naming the count of each class of record and the sample of the highest ranked allows the named size asks for.";
 const LOG_HELP: &str = "The log command prints the records of one audit log back, one canonical line for each record, after verifying every line as a decision record, and it decides nothing. A log that does not read back whole is refused as corruption naming the line that fails.";
@@ -67,7 +67,7 @@ fn arg_error(usage: &str, detail: &str) -> i32 {
     use std::io::Write;
     let mut stderr = std::io::stderr().lock();
     let _ = writeln!(stderr, "{usage}");
-    let _ = writeln!(stderr, "portcullis: error: {detail}");
+    let _ = writeln!(stderr, "ironpost: error: {detail}");
     2
 }
 
@@ -620,7 +620,7 @@ fn run() -> i32 {
                 &unrecognized_arguments(&extra.to_string_lossy()),
             );
         }
-        if print_line(&format!("portcullis {}", env!("CARGO_PKG_VERSION"))).is_err() {
+        if print_line(&format!("ironpost {}", env!("CARGO_PKG_VERSION"))).is_err() {
             fail("the version text could not be printed");
             return 2;
         }
@@ -644,7 +644,7 @@ fn run() -> i32 {
                     &unrecognized_arguments(&extra.to_string_lossy()),
                 );
             }
-            if print_line(&format!("portcullis {}", env!("CARGO_PKG_VERSION"))).is_err() {
+            if print_line(&format!("ironpost {}", env!("CARGO_PKG_VERSION"))).is_err() {
                 fail("the version text could not be printed");
                 return 2;
             }

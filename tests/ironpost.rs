@@ -1,4 +1,4 @@
-//! Tests for the portcullis decision engine and its command
+//! Tests for the ironpost decision engine and its command
 //! line, translated pin for pin from the Python suite of
 //! Round 1, which collected 118 tests on main. Every test here
 //! pins one claim of the contract in CONTRACT.md and can fail
@@ -13,7 +13,7 @@ use std::process::{Command, Stdio};
 mod common;
 use common::{field, root, run_cli, s, write_log_lines, CliOutput};
 
-use portcullis::{
+use ironpost::{
     canonical, evaluate, load_policy, read_log, strict_parse, LogReadError, Match, Matcher, Policy,
     Rule, Value,
 };
@@ -22,7 +22,7 @@ use sha2::{Digest, Sha256};
 const AT: &str = "2026-11-02T10:00:00+00:00";
 
 fn temp_dir(tag: &str) -> PathBuf {
-    common::temp_dir_with("portcullis-test", tag)
+    common::temp_dir_with("ironpost-test", tag)
 }
 
 fn arr(items: Vec<Value>) -> Value {
@@ -31,7 +31,7 @@ fn arr(items: Vec<Value>) -> Value {
 
 fn policy_doc(rules: Vec<Value>, default: &str) -> Value {
     Value::obj(vec![
-        ("format", s("portcullis-policy/1")),
+        ("format", s("ironpost-policy/1")),
         ("default", s(default)),
         ("rules", arr(rules)),
     ])
@@ -69,7 +69,7 @@ fn plain_rule(rule_id: &str, kind: &str, action: &str, match_: Value) -> Value {
 
 fn shell_call(argv: &[&str]) -> Value {
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("shell")),
         ("argv", arr(argv.iter().map(|token| s(token)).collect())),
     ])
@@ -85,7 +85,7 @@ fn shell_call_cwd(argv: &[&str], cwd: &str) -> Value {
 
 fn file_call(operation: &str, path: &str) -> Value {
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("file")),
         ("operation", s(operation)),
         ("path", s(path)),
@@ -94,7 +94,7 @@ fn file_call(operation: &str, path: &str) -> Value {
 
 fn network_call(method: &str, host: &str, port: Value) -> Value {
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s(method)),
         ("host", s(host)),
@@ -365,7 +365,7 @@ fn a_policy_with_duplicate_keys_fails_closed_at_the_command_line() {
     let dir = temp_dir("duplicate-policy");
     let policy_path = write_text(
         &dir.join("policy.json"),
-        "{\"format\": \"portcullis-policy/1\", \"default\": \"deny\", \
+        "{\"format\": \"ironpost-policy/1\", \"default\": \"deny\", \
          \"default\": \"allow\", \"rules\": []}",
     );
     let call_path = write_json(&dir.join("call.json"), &shell_call(&["ls"]));
@@ -441,7 +441,7 @@ fn a_rewrite_carries_the_complete_call_with_other_fields_intact() {
     assert_eq!(field(rewritten, "path"), &s("/work/staging/out.txt"));
     assert_eq!(field(rewritten, "operation"), &s("write"));
     assert_eq!(field(rewritten, "kind"), &s("file"));
-    assert_eq!(field(rewritten, "format"), &s("portcullis-call/1"));
+    assert_eq!(field(rewritten, "format"), &s("ironpost-call/1"));
 }
 
 #[test]
@@ -501,7 +501,7 @@ fn a_rewrite_of_a_url_call_emits_the_explicit_form() {
         Some(Value::obj(vec![("port", Value::int(8443))])),
     )];
     let call = Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("https://api.example.test/items")),
@@ -738,7 +738,7 @@ fn a_url_call_reads_its_host_and_default_port() {
         ]),
     )];
     let call = Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("https://EXAMPLE.test/items")),
@@ -759,7 +759,7 @@ fn a_url_call_reads_an_explicit_port() {
         )]),
     )];
     let call = Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("http://example.test:8080/items")),
@@ -785,7 +785,7 @@ fn a_network_call_at_the_top_port_matches_an_exact_top_port_matcher() {
     let no_rule = decide(&call, vec![], "deny");
     assert_eq!(field(&no_rule, "decision"), &s("deny"));
     let url_call = Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("http://example.test:65535/items")),
@@ -812,15 +812,12 @@ macro_rules! malformed_case {
 
 malformed_case!(
     malformed_call_shapes_shell_without_argv,
-    Value::obj(vec![
-        ("format", s("portcullis-call/1")),
-        ("kind", s("shell"))
-    ])
+    Value::obj(vec![("format", s("ironpost-call/1")), ("kind", s("shell"))])
 );
 malformed_case!(
     malformed_call_shapes_shell_with_empty_argv,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("shell")),
         ("argv", arr(vec![])),
     ])
@@ -828,7 +825,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_shell_with_a_number_in_argv,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("shell")),
         ("argv", arr(vec![s("ls"), Value::int(3)])),
     ])
@@ -836,7 +833,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_shell_with_a_path_field,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("shell")),
         ("argv", arr(vec![s("ls")])),
         ("path", s("x")),
@@ -845,7 +842,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_file_without_a_path,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("file")),
         ("operation", s("read")),
     ])
@@ -853,7 +850,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_file_with_an_unknown_operation,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("file")),
         ("operation", s("peek")),
         ("path", s("x")),
@@ -862,7 +859,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_move_without_a_second_path,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("file")),
         ("operation", s("move")),
         ("path", s("x")),
@@ -871,7 +868,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_read_with_a_second_path,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("file")),
         ("operation", s("read")),
         ("path", s("x")),
@@ -881,7 +878,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_file_with_an_empty_path,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("file")),
         ("operation", s("read")),
         ("path", s("")),
@@ -898,7 +895,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_with_an_unknown_kind,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("teleport")),
         ("argv", arr(vec![s("ls")])),
     ])
@@ -906,7 +903,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_without_host_or_url,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
     ])
@@ -914,7 +911,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_a_boolean_port,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("host", s("h.test")),
@@ -924,7 +921,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_a_port_out_of_range,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("host", s("h.test")),
@@ -934,7 +931,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_a_port_of_zero,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("host", s("h.test")),
@@ -944,7 +941,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_a_port_one_past_the_range,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("host", s("h.test")),
@@ -954,7 +951,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_url_and_host,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("host", s("h.test")),
@@ -965,7 +962,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_userinfo_in_the_url,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("https://user:pw@h.test/")),
@@ -974,7 +971,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_a_plus_signed_port_in_the_url,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("http://h.test:+80/")),
@@ -983,7 +980,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_a_url_port_of_zero,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("http://h.test:0/")),
@@ -992,7 +989,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_junk_after_a_bracketed_host,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("http://[::1]x/")),
@@ -1001,7 +998,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_junk_and_a_port_after_a_bracketed_host,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("http://[::1]x:80/")),
@@ -1010,7 +1007,7 @@ malformed_case!(
 malformed_case!(
     malformed_call_shapes_network_with_an_unknown_scheme,
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("network")),
         ("method", s("GET")),
         ("url", s("gopher://h.test/")),
@@ -1032,7 +1029,7 @@ fn an_option_name_in_value_position_names_the_option_that_lacks_its_value() {
     assert!(
         result
             .stderr
-            .contains("portcullis: error: argument --policy: expected one argument"),
+            .contains("ironpost: error: argument --policy: expected one argument"),
         "{}",
         result.stderr
     );
@@ -1046,7 +1043,7 @@ fn the_separator_in_value_position_names_the_option_that_lacks_its_value() {
     assert!(
         result
             .stderr
-            .contains("portcullis: error: argument --policy: expected one argument"),
+            .contains("ironpost: error: argument --policy: expected one argument"),
         "{}",
         result.stderr
     );
@@ -1057,7 +1054,7 @@ fn a_call_with_duplicate_keys_never_reaches_a_decision() {
     let dir = temp_dir("duplicate-call");
     let call_path = write_text(
         &dir.join("call.json"),
-        "{\"format\": \"portcullis-call/1\", \"kind\": \"shell\", \
+        "{\"format\": \"ironpost-call/1\", \"kind\": \"shell\", \
          \"kind\": \"shell\", \"argv\": [\"ls\"]}",
     );
     let policy_path = write_json(&dir.join("policy.json"), &policy_doc(vec![], "deny"));
@@ -1081,7 +1078,7 @@ fn a_call_with_a_nonstandard_constant_is_a_caller_error() {
     let dir = temp_dir("constant-call");
     let call_path = write_text(
         &dir.join("call.json"),
-        "{\"format\": \"portcullis-call/1\", \"kind\": \"shell\", \"argv\": [NaN]}",
+        "{\"format\": \"ironpost-call/1\", \"kind\": \"shell\", \"argv\": [NaN]}",
     );
     let policy_path = write_json(&dir.join("policy.json"), &policy_doc(vec![], "deny"));
     let result = run_cli(
@@ -1113,7 +1110,7 @@ macro_rules! bad_policy_case {
 bad_policy_case!(
     bad_policy_shapes_without_a_default,
     Value::obj(vec![
-        ("format", s("portcullis-policy/1")),
+        ("format", s("ironpost-policy/1")),
         ("rules", arr(vec![])),
     ])
 );
@@ -1124,7 +1121,7 @@ bad_policy_case!(
 bad_policy_case!(
     bad_policy_shapes_with_an_extra_field,
     Value::obj(vec![
-        ("format", s("portcullis-policy/1")),
+        ("format", s("ironpost-policy/1")),
         ("default", s("deny")),
         ("rules", arr(vec![])),
         ("extra", Value::int(1)),
@@ -1317,7 +1314,7 @@ bad_policy_case!(
 
 #[test]
 fn a_policy_with_duplicate_keys_does_not_parse_strictly() {
-    let text = "{\"format\": \"portcullis-policy/1\", \"default\": \"deny\", \
+    let text = "{\"format\": \"ironpost-policy/1\", \"default\": \"deny\", \
         \"rules\": [{\"id\": \"a\", \"id\": \"a\", \"kind\": \"shell\", \
         \"action\": \"allow\", \"reason\": \"r\", \
         \"match\": {\"argv0\": {\"exact\": \"ls\"}}}]}";
@@ -1356,9 +1353,9 @@ fn the_decision_record_carries_every_field_of_the_contract() {
             "source",
         ]
     );
-    assert_eq!(field(&decision, "format"), &s("portcullis-decision/1"));
+    assert_eq!(field(&decision, "format"), &s("ironpost-decision/1"));
     assert_eq!(field(&decision, "at"), &s(AT));
-    let canonical_text = "{\"argv\":[\"ls\"],\"format\":\"portcullis-call/1\",\"kind\":\"shell\"}";
+    let canonical_text = "{\"argv\":[\"ls\"],\"format\":\"ironpost-call/1\",\"kind\":\"shell\"}";
     let digest = Sha256::digest(canonical_text.as_bytes());
     let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
     assert_eq!(
@@ -1393,7 +1390,7 @@ fn appended_decisions_read_back_whole() {
     let dir = temp_dir("append-read");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let records = read_log(&log_path).unwrap();
     assert_eq!(records.len(), 1);
     assert_eq!(canonical(&records[0]), canonical(&decision));
@@ -1466,14 +1463,14 @@ fn a_torn_final_line_is_reported_at_its_line() {
     let dir = temp_dir("torn");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let mut handle = std::fs::OpenOptions::new()
         .append(true)
         .open(&log_path)
         .unwrap();
     handle
-        .write_all(b"{\"format\": \"portcullis-decision/1\", \"at\": \"2026-")
+        .write_all(b"{\"format\": \"ironpost-decision/1\", \"at\": \"2026-")
         .unwrap();
     drop(handle);
     let result = run_cli(&["log", "--log", log_path.to_str().unwrap()], None);
@@ -1487,16 +1484,16 @@ fn a_spoiled_middle_line_is_reported_at_its_line() {
     let dir = temp_dir("spoiled");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let mut handle = std::fs::OpenOptions::new()
         .append(true)
         .open(&log_path)
         .unwrap();
     handle
-        .write_all(b"{\"format\": \"portcullis-decision/1\"}\n")
+        .write_all(b"{\"format\": \"ironpost-decision/1\"}\n")
         .unwrap();
     drop(handle);
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let result = run_cli(&["log", "--log", log_path.to_str().unwrap()], None);
     assert_eq!(result.status, 1);
     assert_eq!(result.stdout, "");
@@ -1508,14 +1505,14 @@ fn an_empty_line_inside_a_log_is_reported_at_its_line() {
     let dir = temp_dir("empty-line");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let mut handle = std::fs::OpenOptions::new()
         .append(true)
         .open(&log_path)
         .unwrap();
     handle.write_all(b"\n").unwrap();
     drop(handle);
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let result = run_cli(&["log", "--log", log_path.to_str().unwrap()], None);
     assert_eq!(result.status, 1);
     assert_eq!(result.stdout, "");
@@ -1527,8 +1524,8 @@ fn a_blank_final_line_is_reported_at_its_line() {
     let dir = temp_dir("blank-final-line");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let mut handle = std::fs::OpenOptions::new()
         .append(true)
         .open(&log_path)
@@ -1556,7 +1553,7 @@ fn a_complete_final_record_without_its_newline_reads_whole() {
     let dir = temp_dir("whole-final-record");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let line = canonical(&decision);
     let mut handle = std::fs::OpenOptions::new()
         .append(true)
@@ -1635,7 +1632,7 @@ fn the_log_command_prints_verified_records() {
     let dir = temp_dir("log-prints");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let result = run_cli(&["log", "--log", log_path.to_str().unwrap()], None);
     assert_eq!(result.status, 0);
     let printed: Vec<Value> = result
@@ -1762,10 +1759,7 @@ fn cli_deny_by_rule_exits_one() {
 #[test]
 fn cli_malformed_exits_one() {
     let dir = temp_dir("cli-malformed");
-    let broken = Value::obj(vec![
-        ("format", s("portcullis-call/1")),
-        ("kind", s("shell")),
-    ]);
+    let broken = Value::obj(vec![("format", s("ironpost-call/1")), ("kind", s("shell"))]);
     let result = cli_check(&dir, &broken, vec![], "deny", false);
     assert_eq!(result.status, 1);
     assert_eq!(
@@ -1946,7 +1940,7 @@ fn a_rewrite_record_with_an_invalid_rewritten_call_is_corruption() {
         &mut tampered,
         "rewritten_call",
         Value::obj(vec![
-            ("format", s("portcullis-call/1")),
+            ("format", s("ironpost-call/1")),
             ("kind", s("shell")),
             ("argv", arr(vec![])),
         ]),
@@ -2109,7 +2103,7 @@ fn a_call_with_invalid_utf8_is_a_caller_error_at_the_command_line() {
 
 #[test]
 fn strict_parse_refuses_a_lone_surrogate() {
-    let text = "{\"format\": \"portcullis-call/1\", \"kind\": \"shell\", \"argv\": [\"\\ud800\"]}";
+    let text = "{\"format\": \"ironpost-call/1\", \"kind\": \"shell\", \"argv\": [\"\\ud800\"]}";
     assert!(strict_parse(text).is_err());
 }
 
@@ -2119,7 +2113,7 @@ fn a_call_with_a_lone_surrogate_is_a_caller_error() {
     let policy_path = write_json(&dir.join("policy.json"), &policy_doc(vec![], "deny"));
     let call_path = write_text(
         &dir.join("call.json"),
-        "{\"format\": \"portcullis-call/1\", \"kind\": \"shell\", \"argv\": [\"\\ud800\"]}",
+        "{\"format\": \"ironpost-call/1\", \"kind\": \"shell\", \"argv\": [\"\\ud800\"]}",
     );
     let log_path = dir.join("audit.jsonl");
     let result = run_cli(
@@ -2144,7 +2138,7 @@ fn a_policy_with_a_lone_surrogate_fails_closed() {
     let dir = temp_dir("policy-surrogate");
     let policy_path = write_text(
         &dir.join("policy.json"),
-        "{\"format\": \"portcullis-policy/1\", \"default\": \"deny\", \"rules\": \
+        "{\"format\": \"ironpost-policy/1\", \"default\": \"deny\", \"rules\": \
          [{\"id\": \"a\", \"kind\": \"shell\", \"action\": \"allow\", \
          \"reason\": \"\\ud800\", \"match\": {\"argv0\": {\"exact\": \"ls\"}}}]}",
     );
@@ -2256,7 +2250,7 @@ fn an_undecodable_log_line_is_corruption_at_its_line() {
     let dir = temp_dir("undecodable-log");
     let log_path = dir.join("audit.jsonl");
     let decision = valid_allow_record();
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let mut handle = std::fs::OpenOptions::new()
         .append(true)
         .open(&log_path)
@@ -2275,21 +2269,21 @@ fn an_undecodable_log_line_is_corruption_at_its_line() {
 
 #[test]
 fn an_empty_file_path_message_is_truthful() {
-    let error = portcullis::validate_call(&file_call("read", "")).unwrap_err();
+    let error = ironpost::validate_call(&file_call("read", "")).unwrap_err();
     assert!(error.0.contains("of no use"), "{}", error.0);
     assert!(!error.0.contains("is not a string"), "{}", error.0);
 }
 
 #[test]
 fn an_empty_network_method_message_is_truthful() {
-    let error = portcullis::validate_call(&network_call("", "h.test", Value::int(80))).unwrap_err();
+    let error = ironpost::validate_call(&network_call("", "h.test", Value::int(80))).unwrap_err();
     assert!(error.0.contains("of no use"), "{}", error.0);
     assert!(!error.0.contains("is not a string"), "{}", error.0);
 }
 
 #[test]
 fn an_empty_network_host_message_is_truthful() {
-    let error = portcullis::validate_call(&network_call("GET", "", Value::int(80))).unwrap_err();
+    let error = ironpost::validate_call(&network_call("GET", "", Value::int(80))).unwrap_err();
     assert!(error.0.contains("of no use"), "{}", error.0);
     assert!(!error.0.contains("is not a string"), "{}", error.0);
 }
@@ -2476,7 +2470,7 @@ fn an_inline_option_value_keeps_its_os_bytes() {
     policy_arg.push(&policy_path);
     let mut log_arg = std::ffi::OsString::from("--log=");
     log_arg.push(&log_os);
-    let output = Command::new(env!("CARGO_BIN_EXE_portcullis"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ironpost"))
         .arg("check")
         .arg(policy_arg)
         .arg(log_arg)
@@ -2523,7 +2517,7 @@ fn an_inline_option_value_keeps_its_wide_units_on_windows() {
     policy_arg.push(&policy_path);
     let mut log_arg = std::ffi::OsString::from("--log=");
     log_arg.push(&log_os);
-    let output = Command::new(env!("CARGO_BIN_EXE_portcullis"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ironpost"))
         .arg("check")
         .arg(policy_arg)
         .arg(log_arg)
@@ -2646,7 +2640,7 @@ fn an_option_prefix_in_value_position_names_the_option_that_lacks_its_value() {
     assert!(
         result
             .stderr
-            .contains("portcullis: error: argument --policy: expected one argument"),
+            .contains("ironpost: error: argument --policy: expected one argument"),
         "{}",
         result.stderr
     );
@@ -2674,7 +2668,7 @@ fn an_unknown_option_name_in_value_position_names_the_option_that_lacks_its_valu
     assert!(
         result
             .stderr
-            .contains("portcullis: error: argument --policy: expected one argument"),
+            .contains("ironpost: error: argument --policy: expected one argument"),
         "{}",
         result.stderr
     );
@@ -2702,7 +2696,7 @@ fn a_short_option_form_in_value_position_names_the_option_that_lacks_its_value()
     assert!(
         result
             .stderr
-            .contains("portcullis: error: argument --policy: expected one argument"),
+            .contains("ironpost: error: argument --policy: expected one argument"),
         "{}",
         result.stderr
     );
@@ -2769,7 +2763,7 @@ fn malformed_negative_number_shapes_name_the_option_that_lacks_its_value() {
         assert!(
             result
                 .stderr
-                .contains("portcullis: error: argument --policy: expected one argument"),
+                .contains("ironpost: error: argument --policy: expected one argument"),
             "{value}: {}",
             result.stderr
         );
@@ -2808,7 +2802,7 @@ fn a_space_carrying_token_stands_as_an_option_value() {
 }
 
 fn run_cli_in(dir: &Path, arguments: &[&str]) -> CliOutput {
-    let output = Command::new(env!("CARGO_BIN_EXE_portcullis"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ironpost"))
         .args(arguments)
         .current_dir(dir)
         .stdout(Stdio::piped())
@@ -2914,7 +2908,7 @@ fn the_log_subcommand_refuses_the_space_carrying_token_with_the_standing_words()
     assert!(
         result
             .stderr
-            .contains("portcullis: error: unrecognized arguments: -policy file.json"),
+            .contains("ironpost: error: unrecognized arguments: -policy file.json"),
         "{}",
         result.stderr
     );
@@ -3027,7 +3021,7 @@ fn the_help_option_with_an_inline_value_refuses_at_exit_two() {
     assert!(
         result
             .stderr
-            .contains("portcullis: error: argument --help: ignored explicit argument 'x'"),
+            .contains("ironpost: error: argument --help: ignored explicit argument 'x'"),
         "{}",
         result.stderr
     );
@@ -3049,7 +3043,7 @@ fn the_help_option_with_a_prefixed_inline_value_refuses_at_exit_two() {
     assert!(
         result
             .stderr
-            .contains("portcullis: error: argument --help: ignored explicit argument 'x'"),
+            .contains("ironpost: error: argument --help: ignored explicit argument 'x'"),
         "{}",
         result.stderr
     );
@@ -3072,7 +3066,7 @@ fn the_help_option_with_an_empty_inline_value_refuses_at_exit_two() {
     assert!(
         result
             .stderr
-            .contains("portcullis: error: argument --help: ignored explicit argument ''"),
+            .contains("ironpost: error: argument --help: ignored explicit argument ''"),
         "{}",
         result.stderr
     );
@@ -3084,7 +3078,7 @@ fn run_cli_with_dead_stdout(arguments: &[&str]) -> CliOutput {
     // Windows) and its error stream captured, answering the exit and
     // error text as a mechanical consequence of cross-platform gating.
     let full = common::dead_stream();
-    let output = Command::new(env!("CARGO_BIN_EXE_portcullis"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ironpost"))
         .args(arguments)
         .current_dir(root())
         .stdout(full)
@@ -3150,7 +3144,7 @@ fn an_audit_log_that_could_not_be_printed_answers_two() {
     let dir = temp_dir("print-log");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let result = run_cli_with_dead_stdout(&["log", "--log", log_path.to_str().unwrap()]);
     assert_eq!(result.status, 2);
     assert!(
@@ -3173,7 +3167,7 @@ fn an_audit_report_that_could_not_be_printed_answers_two() {
     let dir = temp_dir("print-audit");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let result = run_cli_with_dead_stdout(&[
         "audit",
         "--log",
@@ -3275,7 +3269,7 @@ fn run_cli_with_a_full_stream(arguments: &[&str], stream: &str) -> i32 {
     // Windows) and answer the exit code as a mechanical consequence
     // of cross-platform gating.
     let full = common::dead_stream();
-    let mut command = Command::new(env!("CARGO_BIN_EXE_portcullis"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ironpost"));
     command.args(arguments).current_dir(root());
     if stream == "stdout" {
         command.stdout(full);
@@ -3318,13 +3312,13 @@ fn a_corrupt_log_on_a_dead_error_stream_still_exits_one() {
     let dir = temp_dir("dead-stderr-corrupt");
     let log_path = dir.join("audit.jsonl");
     let decision = decide(&shell_call(&["ls"]), vec![], "allow");
-    portcullis::append_decision(&log_path, &decision).unwrap();
+    ironpost::append_decision(&log_path, &decision).unwrap();
     let mut handle = std::fs::OpenOptions::new()
         .append(true)
         .open(&log_path)
         .unwrap();
     handle
-        .write_all(b"{\"format\": \"portcullis-decision/1\"}\n")
+        .write_all(b"{\"format\": \"ironpost-decision/1\"}\n")
         .unwrap();
     drop(handle);
     let status =
@@ -3621,7 +3615,7 @@ fn canonical_and_drop_at_one_thousand_levels_run_on_a_narrow_stack() {
 
 fn move_call(path: &str, path2: &str) -> Value {
     Value::obj(vec![
-        ("format", s("portcullis-call/1")),
+        ("format", s("ironpost-call/1")),
         ("kind", s("file")),
         ("operation", s("move")),
         ("path", s(path)),
@@ -3881,7 +3875,7 @@ fn pc36_policy_load_rejects_invalid_path2_matchers_and_non_file_path2_keys() {
 
 #[test]
 fn pc36_cli_version_flag_prints_version_and_refuses_bad_forms() {
-    let expected = format!("portcullis {}\n", env!("CARGO_PKG_VERSION"));
+    let expected = format!("ironpost {}\n", env!("CARGO_PKG_VERSION"));
     for flag in [
         "-V",
         "--v",

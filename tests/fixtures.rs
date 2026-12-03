@@ -16,7 +16,7 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
-use portcullis::{append_decision, evaluate, load_policy, read_log, strict_parse, Value};
+use ironpost::{append_decision, evaluate, load_policy, read_log, strict_parse, Value};
 use sha2::{Digest, Sha256};
 
 const AT: &str = "2026-11-02T10:00:00+00:00";
@@ -24,118 +24,118 @@ const AT: &str = "2026-11-02T10:00:00+00:00";
 const INVENTORY: [(&str, &str, usize); 23] = [
     (
         "audit-log-continued.jsonl",
-        "f8cbfc1f515dca0e0b82bf5114ed4d98f2777462559fba854144a9989b6ec176",
-        1538,
+        "392fae42517cc05ac4771f9af1bc00be5b1edccd6f160dc8080622d9d2ff2496",
+        1526,
     ),
     (
         "audit-log.jsonl",
-        "16a3c21631e8066197d91d74f38d4a53fd09aa3e2b79593e8b6392ffd92769cf",
-        1235,
+        "0662f31b2a194b1a4504f07e984eab7133986e2c245d98157602270da74b8296",
+        1225,
     ),
     (
         "call-file-normalized.json",
-        "8e4fd30cc0d11d183e9e5e7ff0082071dc367d9fcf21b06c86fd986bae409191",
-        106,
+        "c8c199fa8a39f5e378b91f1abddf5ab1b71906b2b73a8dfd5f523aca29085222",
+        104,
     ),
     (
         "call-file-rewrite.json",
-        "cf05a0122cee77987d1df9e8c4ac70458b76e567c9d3399375c2e38e7cd28327",
-        112,
+        "ca247db04bdc2ab9ed8f243db0a60e6b0f0419ca8c266268e71fab13f78d8de5",
+        110,
     ),
     (
         "call-malformed.json",
-        "7055719efa41d98fb164d77bdda4dfce22a13edcf4af519e8b08a9b44715ec61",
-        55,
+        "d1d132fcfae945967ee7ec4c6548d5d36333ea6d18c84ae14888720360a3679a",
+        53,
     ),
     (
         "call-network-explicit.json",
-        "6ddfd168e8c6a848249da037519b165ffac77619f4c10ec2bf69e9a2df2feab9",
-        125,
+        "ac29452cb04e60d5e576282fffe88ae978482abfb9a2a9fc35c34ef734a844ee",
+        123,
     ),
     (
         "call-network-url.json",
-        "25be65a336093492b879d9a291d284d4c29e01a2554727f857a96903f58796a9",
-        119,
+        "b69f678668e44dc2fb3cb4126a374377e517d01bf3e6674589a307a71e02fb41",
+        117,
     ),
     (
         "call-shell-allow.json",
-        "7496d770f3317c16720a718917af89a31cbb31a0063287fbc33587381913fcb3",
-        92,
-    ),
-    (
-        "call-shell-deny.json",
-        "516880845b9c63666a60b705f9a4810a674973ee84b92b1e9cfb1bb2d654b2a3",
+        "38753bac3760fdcd8e8946488d1e332b1b828d07bc736bf85b8e57ad2f0d24a8",
         90,
     ),
     (
+        "call-shell-deny.json",
+        "491b91a9fb05cdd2d4933b20b40137704534c31646600805e46723c7c6859378",
+        88,
+    ),
+    (
         "call-shell-interpreter.json",
-        "7649bc9685ea3f1cd55a68e36b1e6770a6d73a09e9eec5be4b9d6be1d9fca1cb",
-        106,
+        "c9bcdd3f2d85172ab6a97a4a1c57c591097e5012ea46f17d71f081d1eb42f090",
+        104,
     ),
     (
         "expected/policy-default-allow--call-file-normalized.json",
-        "37d3b25b3677bf9243f25eccca6e77000d5afc2fafe97a754b48dbb3670c68d7",
-        301,
-    ),
-    (
-        "expected/policy-default-allow--call-shell-allow.json",
-        "46cf9298abb2c59796e3e7c59e663504c8f3f6fbcc4c2933670963da21c92ba5",
-        301,
-    ),
-    (
-        "expected/policy-full--call-file-normalized.json",
-        "88272481011c7273fdd2da5ab187333a796e5e2304799d50fc4ddd4f61c71d61",
-        351,
-    ),
-    (
-        "expected/policy-full--call-file-rewrite.json",
-        "b755502cc321d860d9126e0d9fb82b2767ace71ad83462b454e027dc68f6ed60",
-        466,
-    ),
-    (
-        "expected/policy-full--call-malformed.json",
-        "f06e67147eca065a5074675a7c551c65e9f6179df6b201d2dc3d3ee93efcc112",
-        302,
-    ),
-    (
-        "expected/policy-full--call-network-explicit.json",
-        "4d6c7a446d345b6b51a73b84088b50b54004610bc581d28d8e9014cac1b6fc59",
-        300,
-    ),
-    (
-        "expected/policy-full--call-network-url.json",
-        "4e89e76e82ce26a1d98f541e41645b2722127f2dc94547c3db89511c3c8d0c6a",
-        351,
-    ),
-    (
-        "expected/policy-full--call-shell-allow.json",
-        "6e36c65b1e112ed50d84c0bf5903f140968d7925906a503cf00672101ace5cd9",
-        335,
-    ),
-    (
-        "expected/policy-full--call-shell-deny.json",
-        "952d056c133c09b3a0b2832e1993ab085664d513f443e3c7d504cd1d53dd3204",
-        345,
-    ),
-    (
-        "expected/policy-full--call-shell-interpreter.json",
-        "6a80cd81d4e1b9dcdd8c4782b2169dee26c2ccde793b0ea40d2813eaaf9343d2",
+        "46410a93c24a50f0d067cb967094ead3c9ae1e4c47c8ea95e780ab9c2c745f51",
         299,
     ),
     (
+        "expected/policy-default-allow--call-shell-allow.json",
+        "d194085e16e699d30ab55bfadc12f526afb20c409fd9b378041d495bb06b0c7f",
+        299,
+    ),
+    (
+        "expected/policy-full--call-file-normalized.json",
+        "bbaf5006dc33e98ad1c659ba5670c23bb0f122507e17fe0503393c6a2c85a035",
+        349,
+    ),
+    (
+        "expected/policy-full--call-file-rewrite.json",
+        "3032188f6e2d5f71a04fab85fab57b43434fd905b54979bf779b56cbeee7e5c2",
+        462,
+    ),
+    (
+        "expected/policy-full--call-malformed.json",
+        "0e81e8143c1afdfdeaca2da6079cfcca8bee43b63ddf241d1be74dccf5d5cfb2",
+        300,
+    ),
+    (
+        "expected/policy-full--call-network-explicit.json",
+        "f603adab5780f816686522142c911520048421a736a5a5c677558c7cb8c56835",
+        298,
+    ),
+    (
+        "expected/policy-full--call-network-url.json",
+        "5c5cfa1d6d7d7a229c1b5f0cc4667fd3856f5b79c0ea9907170a7ad5a10c39e1",
+        349,
+    ),
+    (
+        "expected/policy-full--call-shell-allow.json",
+        "009b95805edf0732873885f658fb4edd5d0cc4fbc8c864c67f1c171db1af83d3",
+        333,
+    ),
+    (
+        "expected/policy-full--call-shell-deny.json",
+        "d311cdb70bf8fcc33486ec90faca7fb38704b2975ecb92d52af6cb1497eceefb",
+        343,
+    ),
+    (
+        "expected/policy-full--call-shell-interpreter.json",
+        "8f775a91ca28283442e8933b8f241dc7bb7893cdf83217dc61737706d50fface",
+        297,
+    ),
+    (
         "policy-broken.json",
-        "e397d1f051f94cb498bb0dd5f40b61b0077907e199a0c125a484799605d7be7c",
-        204,
+        "ec52704d291019c80dc289177dd6d43a57f48bd47815f435bd03a66fd64bb097",
+        202,
     ),
     (
         "policy-default-allow.json",
-        "c76ea76282cc9fd33009ac9f3d02f091928a435cfb3f2a9e439b30d2ff9f05fe",
-        294,
+        "8d3ee30575bfe97f392da346b7069e46c1a40b8856d6cb4a76d1ee149bb89ae8",
+        292,
     ),
     (
         "policy-full.json",
-        "c39b69ef36b7af9cbef08aae70fa8b60b4cf7ecd645a60ce27a3738858a7b15f",
-        1333,
+        "2625bce5b967290a1941dc8bfb582a2f9274c39edaf100f18ffc2229fb2a4ac0",
+        1331,
     ),
 ];
 
@@ -154,7 +154,7 @@ fn parse_fixture(name: &str) -> Value {
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
-    common::temp_dir_with("portcullis-fixtures-test", tag)
+    common::temp_dir_with("ironpost-fixtures-test", tag)
 }
 
 #[test]
@@ -197,8 +197,8 @@ fn fixture_cases_decide_as_the_python_implementation_decided() {
         let expected = parse_fixture(&format!("expected/{policy_name}--{call_name}.json"));
         let decision = evaluate(Some(&policy), None, &call, AT);
         assert_eq!(
-            portcullis::canonical(&decision),
-            portcullis::canonical(&expected),
+            ironpost::canonical(&decision),
+            ironpost::canonical(&expected),
             "{policy_name} with {call_name}"
         );
     }

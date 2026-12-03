@@ -1,8 +1,8 @@
 {
   "at": "2026-11-02T10:00:00+00:00",
-  "call_digest": "sha256:446041f2142fc4e97efdefea5097b9c37ec30efb241e4cf1e0f0a695481137e2",
+  "call_digest": "sha256:19e4a0d6f3bee026908a66bafca00dd0afbdab7c3d544d07f97aaf820ca87603",
   "decision": "deny",
-  "format": "portcullis-decision/1",
+  "format": "ironpost-decision/1",
   "interpreter": true,
   "reason": null,
   "rewritten_call": null,

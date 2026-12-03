@@ -1,4 +1,4 @@
-"""The Python face of portcullis, the local tool call gate.
+"""The Python face of ironpost, the local tool call gate.
 
 Importing the package loads the native module and re-exports
 its whole surface under the package name. The functions are
@@ -10,22 +10,22 @@ obligation PC-35. The function check takes a policy
 document and a call document as Python values, an audit log
 path, and the instant of the decision as ISO 8601 text, and
 it returns the decision as a plain dictionary in the
-portcullis-decision/1 shape after the library has appended
+ironpost-decision/1 shape after the library has appended
 that decision to the log. An optional transport keyword on
 check hands the library a callable judge transport for
 policies whose rules refer calls to a decision model, and a
 decision a referral decides is returned in the
-portcullis-decision/2 shape, whether the model answered
+ironpost-decision/2 shape, whether the model answered
 through the transport or the referral landed on its
 fallback with no transport at all. The function read_log
 takes an
 audit log path and returns its records as a list of plain
 dictionaries in log order. The function audit_log takes an
 audit log path and a sample size and returns the sampling
-report as a plain dictionary in the portcullis-audit/1
+report as a plain dictionary in the ironpost-audit/1
 shape, and it writes nothing.
 
-The refusals form one family under PortcullisError. A
+The refusals form one family under IronpostError. A
 CallerError carries a caller error of the library, in the
 class the command line tool answers at exit 2. A
 LogAppendError carries the sentence the command line tool
@@ -39,13 +39,13 @@ live in the crate and nowhere else, and no decision is made
 in Python.
 """
 
-from portcullis._portcullis import (
+from ironpost._ironpost import (
     DEFAULT_JUDGE_MODEL,
     JUDGE_MODELS,
     CallerError,
     LogAppendError,
     LogCorruptionError,
-    PortcullisError,
+    IronpostError,
     audit_log,
     check,
     detect_provider,
@@ -60,7 +60,7 @@ __all__ = [
     "JUDGE_MODELS",
     "LogAppendError",
     "LogCorruptionError",
-    "PortcullisError",
+    "IronpostError",
     "__version__",
     "audit_log",
     "check",

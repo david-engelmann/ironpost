@@ -567,7 +567,7 @@ pub fn read_log(log_path: &Path) -> Result<Vec<Value>, LogReadError> {
 // --- the sampling audit -------------------------------------------------------
 
 /// Audit the log at the path and return the report document
-/// of the sampling slice, in the format portcullis-audit/1.
+/// of the sampling slice, in the format ironpost-audit/1.
 ///
 /// The named size is judged before the log is read, and a
 /// size of zero is a caller error. The log is then read whole

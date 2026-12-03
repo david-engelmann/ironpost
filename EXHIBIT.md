@@ -1,4 +1,4 @@
-# Portcullis referral exhibit
+# Ironpost referral exhibit
 
 The texts below are the doctrine wording of the referral, and obligation PC-26 of CONTRACT.md names this file as the place that wording stands. The texts stand whole, each under its own heading, in the order the builder consumes them when it builds one request document. The exhibit is a statement of the wording and nothing more. It names no format, no reader reads it, and no behaviour is a function of its bytes. Amending a text follows the manner obligation PC-26 states.
 
