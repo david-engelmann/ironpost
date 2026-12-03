@@ -1,6 +1,6 @@
 # Ironpost Operator and Policy Authoring Guide
 
-Ironpost is a deterministic local tool-call firewall that sits between an autonomous agent and the host machine. A harness passes an `ironpost-policy/1` document and one structured `ironpost-call/1` record, and Ironpost returns one canonical decision record (`allow`, `deny`, `rewrite`, or `escalate`) and appends that record to a line-validated JSON Lines audit log before the decision counts as delivered.
+Ironpost is a deterministic local tool-call firewall that sits between an autonomous agent and the host machine. A harness passes a `ironpost-policy/1` document and one structured `ironpost-call/1` record, and Ironpost returns one canonical decision record (`allow`, `deny`, `rewrite`, or `escalate`) and appends that record to a line-validated JSON Lines audit log before the decision counts as delivered.
 
 ![ironpost architecture](assets/architecture.svg)
 
@@ -127,4 +127,4 @@ python3 examples/agent_gate.py
 
 ## 6. Optional composition with sibling tools
 
-Ironpost stands completely on its own with zero sibling dependencies. In hosts that combine all four Autocode tools, `arvin` governs run health and stage escalation, `ironpost` gates each proposed call, `nightlatch` injects short-lived scoped credentials only after an `allow` or `rewrite` verdict, and `mayfly` isolates execution inside a disposable namespace sandbox.
+Ironpost stands completely on its own with zero sibling dependencies. In hosts that combine all four sibling tools, `arvin` governs run health and stage escalation, `ironpost` gates each proposed call, `nightlatch` injects short-lived scoped credentials only after an `allow` or `rewrite` verdict, and `mayflybox` isolates execution inside a disposable namespace sandbox.

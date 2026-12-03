@@ -12,7 +12,7 @@ body:
     attributes:
       label: "Ironpost version or commit SHA"
       description: Output of `ironpost --version` or the exact git commit SHA
-      placeholder: "ironpost 0.2.1"
+      placeholder: "ironpost 0.3.0"
     validations:
       required: true
   - type: input
