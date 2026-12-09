@@ -1,9 +1,13 @@
 //! The judge transports, how a consultation reaches a judge.
 
 use crate::value::Value;
-use crate::writer::{call_digest, canonical};
+use crate::writer::call_digest;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::writer::canonical;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::JUDGE_TIMEOUT_SECONDS;
 use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::io::Write;
 
 /// A failure of a transport to produce a reply body. The detail
@@ -74,10 +78,12 @@ impl JudgeTransport for FixtureTransport {
 /// under the bound JUDGE_TIMEOUT_SECONDS. A spawn failure, a
 /// nonzero exit, a timeout, and an unreadable reply channel are
 /// each a transport failure.
+#[cfg(not(target_arch = "wasm32"))]
 pub struct SubprocessTransport {
     command: String,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl SubprocessTransport {
     /// Build a transport that runs the named judge command.
     pub fn new(command: &str) -> SubprocessTransport {
@@ -91,8 +97,10 @@ impl SubprocessTransport {
 /// judge reply is a small document, and a command that writes
 /// past this bound has its reply refused as a transport
 /// failure rather than read without limit into memory.
+#[cfg(not(target_arch = "wasm32"))]
 const REPLY_LIMIT_BYTES: usize = 1_048_576;
 
+#[cfg(not(target_arch = "wasm32"))]
 impl JudgeTransport for SubprocessTransport {
     fn consult(&self, request: &Value) -> Result<String, TransportError> {
         use std::io::Read;

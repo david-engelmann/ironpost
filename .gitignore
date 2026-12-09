@@ -13,3 +13,5 @@ target/
 .idea/
 .vscode/
 *.log
+playground/pkg/
+playground/target/

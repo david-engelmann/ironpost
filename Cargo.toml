@@ -36,5 +36,7 @@ name = "ironpost"
 path = "src/bin/ironpost.rs"
 
 [dependencies]
-fs2 = "0.4"
 sha2 = "0.10"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+fs2 = "0.4"

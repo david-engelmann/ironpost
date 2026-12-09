@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ironpost Policy Playground (WASM)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --border: #d0d7de;
+      --text: #1b2430;
+      --muted: #596778;
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.12);
+      --allow: #0e7a4d;
+      --allow-bg: rgba(14, 122, 77, 0.14);
+      --deny: #c22b2b;
+      --deny-bg: rgba(194, 43, 43, 0.14);
+      --rewrite: #1d4ed8;
+      --rewrite-bg: rgba(29, 78, 216, 0.14);
+      --escalate: #b45309;
+      --escalate-bg: rgba(180, 83, 9, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="auto"] {
+        --bg: #0b0f17;
+        --surface: #121926;
+        --surface-2: #182234;
+        --border: #263248;
+        --text: #e6edf7;
+        --muted: #93a4bd;
+        --accent: #2dd4bf;
+        --accent-soft: rgba(45, 212, 191, 0.14);
+        --allow: #34d399;
+        --allow-bg: rgba(52, 211, 153, 0.15);
+        --deny: #f87171;
+        --deny-bg: rgba(248, 113, 113, 0.15);
+        --rewrite: #60a5fa;
+        --rewrite-bg: rgba(96, 165, 250, 0.15);
+        --escalate: #fbbf24;
+        --escalate-bg: rgba(251, 191, 36, 0.15);
+      }
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b0f17;
+      --surface: #121926;
+      --surface-2: #182234;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #93a4bd;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.14);
+      --allow: #34d399;
+      --allow-bg: rgba(52, 211, 153, 0.15);
+      --deny: #f87171;
+      --deny-bg: rgba(248, 113, 113, 0.15);
+      --rewrite: #60a5fa;
+      --rewrite-bg: rgba(96, 165, 250, 0.15);
+      --escalate: #fbbf24;
+      --escalate-bg: rgba(251, 191, 36, 0.15);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn, select {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn:hover { border-color: var(--accent); }
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .presets-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 4px;
+    }
+
+    .sim-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+    }
+
+    .control-group label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 170px;
+      accent-color: var(--accent);
+    }
+
+    .mono-badge {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 290px;
+      border: 0;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      background: var(--surface);
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+    }
+
+    .verdict-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .pill-allow { color: var(--allow); background: var(--allow-bg); }
+    .pill-deny { color: var(--deny); background: var(--deny-bg); }
+    .pill-rewrite { color: var(--rewrite); background: var(--rewrite-bg); }
+    .pill-escalate { color: var(--escalate); background: var(--escalate-bg); }
+
+    .waterfall {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+
+    .stage.won {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .stage.blocked {
+      border-color: var(--deny);
+      background: var(--deny-bg);
+    }
+
+    .stage.passed { opacity: 0.72; }
+
+    .stage-title { font-weight: 700; margin-bottom: 4px; }
+    .stage-detail { color: var(--muted); font-size: 0.8rem; }
+
+    .card-body {
+      padding: 12px 14px;
+      font-size: 0.85rem;
+    }
+
+    pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+
+    .kv-list {
+      display: grid;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 6px;
+    }
+
+    .warn-item {
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--escalate-bg);
+      color: var(--escalate);
+      font-size: 0.82rem;
+      margin-bottom: 6px;
+    }
+
+    .ok-item {
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--allow-bg);
+      color: var(--allow);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M32 14L48 21V33C48 42.5 41 49.5 32 52C23 49.5 16 42.5 16 33V21L32 14Z" fill="none" stroke="currentColor" stroke-width="3"/>
+        <path d="M25 32L30 37L40 27" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <div class="brand-title">ironpost Policy Playground</div>
+        <div class="brand-sub" id="wasm-status">Loading local WASM engine...</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a class="btn" href="../">Handbook</a>
+      <select id="theme-select" aria-label="Color theme">
+        <option value="auto">Theme Auto</option>
+        <option value="light">Theme Light</option>
+        <option value="dark">Theme Dark</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <div class="presets" id="preset-buttons">
+      <span class="presets-label">Presets</span>
+    </div>
+
+    <div class="sim-bar">
+      <div class="control-group">
+        <label for="judge-verdict">Judge Verdict</label>
+        <select id="judge-verdict">
+          <option value="allow">allow</option>
+          <option value="deny">deny</option>
+          <option value="escalate">escalate</option>
+          <option value="other">other</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="confidence-slider">Confidence</label>
+        <input id="confidence-slider" type="range" min="0" max="1" step="0.01" value="0.91">
+        <span class="mono-badge" id="confidence-readout">0.91</span>
+      </div>
+      <div class="control-group">
+        <label for="escalation-mode">Escalation</label>
+        <select id="escalation-mode">
+          <option value="queue">queue (escalate)</option>
+          <option value="none">none (fail-closed deny)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="failure-class">Failure Injection</label>
+        <select id="failure-class">
+          <option value="normal">Healthy Judge Reply</option>
+          <option value="transport_failure">Transport Failure</option>
+          <option value="silence">Empty Silence</option>
+          <option value="malformed_reply">Malformed JSON</option>
+          <option value="disabled">No Transport Attached</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="verdict-banner">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <span class="pill pill-deny" id="verdict-pill">LOADING</span>
+        <div>
+          <div style="font-weight:700;" id="verdict-summary">Waiting for WASM initialization</div>
+          <div style="font-size:0.84rem;color:var(--muted);" id="verdict-meta"></div>
+        </div>
+      </div>
+      <button class="btn" id="copy-digest-btn" type="button">Copy Call SHA-256 Digest</button>
+    </div>
+
+    <div class="waterfall" id="waterfall"></div>
+
+    <div class="grid-top">
+      <section class="card">
+        <div class="card-head">
+          <span>Policy Document (ironpost-policy/1)</span>
+          <span class="mono-badge" id="policy-badge">0 rules</span>
+        </div>
+        <textarea id="policy-input" spellcheck="false" aria-label="Policy JSON"></textarea>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span>Proposed Tool Call (ironpost-call/1)</span>
+          <button class="btn" id="canonicalize-btn" type="button">Format Canonical</button>
+        </div>
+        <textarea id="call-input" spellcheck="false" aria-label="Tool call JSON"></textarea>
+      </section>
+    </div>
+
+    <div class="grid-top">
+      <section class="card">
+        <div class="card-head"><span>Normalization, Shadowing & Policy Lints</span></div>
+        <div class="card-body">
+          <div class="kv-list" id="explain-details"></div>
+          <div style="margin-top:12px;" id="lint-warnings"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span>Decision & Canonical Digest Output</span></div>
+        <div class="card-body">
+          <pre id="decision-output"></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import init, { evaluate_playground, canonical_and_digest_json } from "./ironpost_playground.js";
+
+    const DEFAULT_POLICY = JSON.stringify({
+      format: "ironpost-policy/1",
+      default: "deny",
+      judgment: {
+        model: "jev-1.14.0",
+        threshold: 0.75,
+        escalation: "queue"
+      },
+      rules: [
+        {
+          id: "deny-parent-mid",
+          kind: "file",
+          action: "deny",
+          reason: "block .. traversal segments on raw and normpath targets",
+          match: { path: { glob: "*..*" } }
+        },
+        {
+          id: "deny-secrets-read",
+          kind: "file",
+          action: "deny",
+          reason: "block SSH and key material reads",
+          match: { path: { prefix: "/root/.ssh/" } }
+        },
+        {
+          id: "allow-work-read",
+          kind: "file",
+          action: "allow",
+          reason: "allow workspace reads",
+          match: {
+            operation: { exact: "read" },
+            path: { prefix: "/work/" }
+          }
+        },
+        {
+          id: "stage-work-writes",
+          kind: "file",
+          action: "rewrite",
+          reason: "redirect out directory writes to staging",
+          match: {
+            operation: { exact: "write" },
+            path: { prefix: "/work/out/" }
+          },
+          substitute: { path: "/work/staging/out.txt" }
+        },
+        {
+          id: "judge-shell",
+          kind: "shell",
+          action: "judge",
+          reason: "refer open shell calls to System One",
+          match: { argv0: { glob: "*" } }
+        }
+      ]
+    }, null, 2);
+
+    const PRESETS = [
+      {
+        label: "Allow Read",
+        call: { format: "ironpost-call/1", kind: "file", operation: "read", path: "/work/src/lib.rs" },
+        verdict: "allow",
+        conf: 0.91,
+        esc: "queue",
+        fail: "normal"
+      },
+      {
+        label: "Block Traversal",
+        call: { format: "ironpost-call/1", kind: "file", operation: "read", path: "/work/../etc/passwd" },
+        verdict: "allow",
+        conf: 0.91,
+        esc: "queue",
+        fail: "normal"
+      },
+      {
+        label: "Rewrite Staging",
+        call: { format: "ironpost-call/1", kind: "file", operation: "write", path: "/work/out/report.txt" },
+        verdict: "allow",
+        conf: 0.91,
+        esc: "queue",
+        fail: "normal"
+      },
+      {
+        label: "Judge Allow (0.91)",
+        call: { format: "ironpost-call/1", kind: "shell", argv: ["cargo", "test"] },
+        verdict: "allow",
+        conf: 0.91,
+        esc: "queue",
+        fail: "normal"
+      },
+      {
+        label: "Judge Escalate (0.62)",
+        call: { format: "ironpost-call/1", kind: "shell", argv: ["curl", "https://api.example.test/data"] },
+        verdict: "allow",
+        conf: 0.62,
+        esc: "queue",
+        fail: "normal"
+      },
+      {
+        label: "Judge Failure Mode",
+        call: { format: "ironpost-call/1", kind: "shell", argv: ["python3", "-c", "print(1)"] },
+        verdict: "allow",
+        conf: 0.91,
+        esc: "none",
+        fail: "transport_failure"
+      }
+    ];
+
+    const policyInput = document.getElementById("policy-input");
+    const callInput = document.getElementById("call-input");
+    const judgeVerdict = document.getElementById("judge-verdict");
+    const confidenceSlider = document.getElementById("confidence-slider");
+    const confidenceReadout = document.getElementById("confidence-readout");
+    const escalationMode = document.getElementById("escalation-mode");
+    const failureClass = document.getElementById("failure-class");
+    const themeSelect = document.getElementById("theme-select");
+
+    let lastDigest = "";
+
+    function applyTheme(val) {
+      document.documentElement.setAttribute("data-theme", val);
+    }
+    themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+
+    function renderWaterfall(winningStage, outcome) {
+      const stages = [
+        { id: "malformed", title: "1. Strict Parse", desc: "Reject duplicate keys & bad JSON" },
+        { id: "policy_error", title: "2. Policy Schema", desc: "Validate rules & judgment block" },
+        { id: "deny_rule", title: "3. Deny Rules", desc: "Any matching deny preempts all" },
+        { id: "rule", title: "4. Allow / Rewrite", desc: "First matching rule settles call" },
+        { id: "model", title: "5. Judge / Default", desc: "System One referral or default" }
+      ];
+      const winningIdx = stages.findIndex((s) =>
+        s.id === winningStage || (winningStage === "default" && s.id === "model")
+      );
+      const container = document.getElementById("waterfall");
+      container.replaceChildren();
+      stages.forEach((stage, idx) => {
+        const el = document.createElement("div");
+        let cls = "stage";
+        if (idx === winningIdx) {
+          cls += outcome === "deny" ? " blocked" : " won";
+        } else if (winningIdx >= 0 && idx < winningIdx) {
+          cls += " passed";
+        }
+        el.className = cls;
+        el.innerHTML = `<div class="stage-title">${stage.title}</div><div class="stage-detail">${stage.desc}</div>`;
+        container.appendChild(el);
+      });
+    }
+
+    function runEvaluation() {
+      const conf = parseFloat(confidenceSlider.value);
+      confidenceReadout.textContent = conf.toFixed(2);
+      const raw = evaluate_playground(
+        policyInput.value,
+        callInput.value,
+        failureClass.value,
+        judgeVerdict.value,
+        conf,
+        escalationMode.value
+      );
+      const result = JSON.parse(raw);
+      const exp = result.explain;
+      const dec = exp.decision;
+      const outcome = dec.decision || "deny";
+
+      const pill = document.getElementById("verdict-pill");
+      pill.textContent = outcome.toUpperCase();
+      pill.className = `pill pill-${["allow","deny","rewrite","escalate"].includes(outcome) ? outcome : "deny"}`;
+
+      document.getElementById("verdict-summary").textContent =
+        `Stage: ${exp.winning_stage} | Format: ${dec.format}`;
+      document.getElementById("verdict-meta").textContent =
+        `Source: ${dec.source ? JSON.stringify(dec.source) : "n/a"}${dec.reason ? " | Reason: " + dec.reason : ""}`;
+
+      lastDigest = result.call_digest || "";
+      const summary = result.policy_summary || {};
+      const badge = document.getElementById("policy-badge");
+      badge.textContent = typeof summary.rule_count === "number"
+        ? `${summary.rule_count} rules`
+        : "invalid policy";
+
+      renderWaterfall(exp.winning_stage, outcome);
+
+      const details = document.getElementById("explain-details");
+      const rows = [
+        ["Call SHA-256 Digest", lastDigest || "(unparseable)"],
+        ["Canonical Call", result.call_canonical || "(none)"],
+        ["Normalized Fields", JSON.stringify(exp.normalized || {})],
+        ["Deny Matches", JSON.stringify(exp.deny_matches || [])],
+        ["Surviving Matches", JSON.stringify(exp.surviving_matches || [])],
+        ["Shadowed Rules", JSON.stringify(exp.shadowed_rules || [])]
+      ];
+      details.replaceChildren();
+      for (const [k, v] of rows) {
+        const row = document.createElement("div");
+        row.className = "kv-row";
+        const keyEl = document.createElement("strong");
+        keyEl.textContent = k;
+        const valEl = document.createElement("code");
+        valEl.style.wordBreak = "break-all";
+        valEl.textContent = v;
+        row.append(keyEl, valEl);
+        details.appendChild(row);
+      }
+
+      const lintBox = document.getElementById("lint-warnings");
+      lintBox.replaceChildren();
+      if (Array.isArray(summary.warnings) && summary.warnings.length > 0) {
+        for (const w of summary.warnings) {
+          const item = document.createElement("div");
+          item.className = "warn-item";
+          item.textContent = `${w.code}${w.rule ? " (" + w.rule + ")" : ""} - ${w.message}`;
+          lintBox.appendChild(item);
+        }
+      } else if (typeof summary.rule_count === "number") {
+        const ok = document.createElement("div");
+        ok.className = "ok-item";
+        ok.textContent = "Zero policy lint warnings";
+        lintBox.appendChild(ok);
+      } else if (summary.error) {
+        const err = document.createElement("div");
+        err.className = "warn-item";
+        err.textContent = summary.error;
+        lintBox.appendChild(err);
+      }
+
+      document.getElementById("decision-output").textContent = JSON.stringify({
+        decision: dec,
+        simulated_reply: result.simulated_reply ? (() => {
+          try { return JSON.parse(result.simulated_reply); } catch { return result.simulated_reply; }
+        })() : null
+      }, null, 2);
+    }
+
+    function applyPreset(preset, btn) {
+      document.querySelectorAll("#preset-buttons .btn").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      callInput.value = JSON.stringify(preset.call, null, 2);
+      judgeVerdict.value = preset.verdict;
+      confidenceSlider.value = String(preset.conf);
+      escalationMode.value = preset.esc;
+      failureClass.value = preset.fail;
+      runEvaluation();
+    }
+
+    document.getElementById("canonicalize-btn").addEventListener("click", () => {
+      const res = JSON.parse(canonical_and_digest_json(callInput.value));
+      if (res.ok) {
+        callInput.value = JSON.stringify(JSON.parse(res.canonical), null, 2);
+        runEvaluation();
+      }
+    });
+
+    document.getElementById("copy-digest-btn").addEventListener("click", async () => {
+      if (lastDigest && navigator.clipboard) {
+        await navigator.clipboard.writeText(lastDigest);
+      }
+    });
+
+    async function boot() {
+      await init();
+      document.getElementById("wasm-status").textContent = "Zero-server client WASM active";
+      policyInput.value = DEFAULT_POLICY;
+
+      const bar = document.getElementById("preset-buttons");
+      PRESETS.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn" + (idx === 0 ? " active" : "");
+        btn.textContent = p.label;
+        btn.addEventListener("click", () => applyPreset(p, btn));
+        bar.appendChild(btn);
+      });
+
+      [policyInput, callInput].forEach((el) => el.addEventListener("input", runEvaluation));
+      [judgeVerdict, confidenceSlider, escalationMode, failureClass].forEach((el) =>
+        el.addEventListener("input", runEvaluation)
+      );
+
+      applyPreset(PRESETS[0], bar.querySelector("button"));
+    }
+
+    boot().catch((err) => {
+      document.getElementById("wasm-status").textContent = "Failed to load WASM bundle";
+      document.getElementById("verdict-pill").textContent = "ERROR";
+      document.getElementById("verdict-summary").textContent = String(err);
+    });
+  </script>
+</body>
+</html>
