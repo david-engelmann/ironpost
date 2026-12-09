@@ -82,8 +82,9 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use ironpost_core::{
-    append_decision, canonical, evaluate, evaluate_with_transport, load_policy, DecisionProvider,
-    JudgeTransport, LogReadError, Policy, TransportError, Value, DEFAULT_JUDGE_MODEL, JUDGE_MODELS,
+    append_decision, canonical, evaluate, evaluate_with_transport, explain as core_explain,
+    load_policy, validate_policy_summary, DecisionProvider, JudgeTransport, LogReadError, Policy,
+    TransportError, Value, DEFAULT_JUDGE_MODEL, JUDGE_MODELS,
 };
 use pyo3::create_exception;
 use pyo3::exceptions::{PyException, PyKeyboardInterrupt, PySystemExit, PyTypeError};
@@ -753,11 +754,76 @@ fn normalize_provider_reply(
         .map_err(|err| CallerError::new_err(err.0))
 }
 
+/// Validate a policy document and return its canonical summary and warnings without evaluating calls.
+#[pyfunction]
+fn validate_policy(py: Python<'_>, policy: &Bound<'_, PyAny>) -> PyResult<Py<PyDict>> {
+    let policy_doc = to_value(policy, 0).map_err(|error| match error {
+        ConvertError::Reader(message) => CallerError::new_err(message),
+        ConvertError::Type(message) => PyTypeError::new_err(message),
+    })?;
+    let loaded = load_policy(&policy_doc).map_err(|err| CallerError::new_err(err.0))?;
+    let summary = validate_policy_summary(&loaded);
+    dict_to_py(py, &summary)
+}
+
+/// Explain how a call document is evaluated against a policy without writing to any audit log.
+#[pyfunction]
+#[pyo3(signature = (policy, call, at, transport=None))]
+fn explain(
+    py: Python<'_>,
+    policy: &Bound<'_, PyAny>,
+    call: &Bound<'_, PyAny>,
+    at: &str,
+    transport: Option<Py<PyAny>>,
+) -> PyResult<Py<PyDict>> {
+    let call_document = to_value(call, 0).map_err(|error| match error {
+        ConvertError::Reader(message) => CallerError::new_err(message),
+        ConvertError::Type(message) => PyTypeError::new_err(message),
+    })?;
+    let (policy_document, policy_detail) = match to_value(policy, 0) {
+        Ok(document) => (Some(document), None),
+        Err(ConvertError::Reader(message)) => (None, Some(message)),
+        Err(ConvertError::Type(message)) => return Err(PyTypeError::new_err(message)),
+    };
+    let at_text = at.to_string();
+    if let Some(callable) = transport {
+        let (loaded, detail) = resolve_policy(&policy_document, &policy_detail);
+        let wrapper = PyJudgeTransport {
+            callable,
+            pending_interrupt: RefCell::new(None),
+        };
+        let report = core_explain(
+            loaded.as_ref(),
+            detail.as_deref(),
+            &call_document,
+            &at_text,
+            Some(&wrapper),
+        );
+        if let Some(interrupt) = wrapper.pending_interrupt.into_inner() {
+            return Err(interrupt);
+        }
+        return dict_to_py(py, &report);
+    }
+    let report = py.detach(|| {
+        let (loaded, detail) = resolve_policy(&policy_document, &policy_detail);
+        core_explain(
+            loaded.as_ref(),
+            detail.as_deref(),
+            &call_document,
+            &at_text,
+            None,
+        )
+    });
+    dict_to_py(py, &report)
+}
+
 #[pymodule]
 fn _ironpost(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("DEFAULT_JUDGE_MODEL", DEFAULT_JUDGE_MODEL)?;
     m.add("JUDGE_MODELS", PyTuple::new(m.py(), JUDGE_MODELS)?)?;
     m.add_function(wrap_pyfunction!(check, m)?)?;
+    m.add_function(wrap_pyfunction!(validate_policy, m)?)?;
+    m.add_function(wrap_pyfunction!(explain, m)?)?;
     m.add_function(wrap_pyfunction!(read_log, m)?)?;
     m.add_function(wrap_pyfunction!(audit_log, m)?)?;
     m.add_function(wrap_pyfunction!(detect_provider, m)?)?;

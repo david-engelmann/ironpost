@@ -20,19 +20,26 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use ironpost::{
-    append_decision, audit_log, canonical, evaluate, evaluate_with_transport, load_policy,
-    read_log, strict_parse, CallerError, LogReadError, Policy, SubprocessTransport, Value,
+    append_decision, audit_log, canonical, evaluate, evaluate_with_transport, explain,
+    format_explain_pretty, load_policy, read_log, strict_parse, validate_policy_summary,
+    CallerError, LogReadError, Policy, SubprocessTransport, Value,
 };
 
-const MAIN_USAGE: &str = "usage: ironpost [-h] [-V] {check,log,audit,completions} ...";
+const MAIN_USAGE: &str =
+    "usage: ironpost [-h] [-V] {check,log,audit,validate,explain,completions} ...";
 const COMPLETIONS_USAGE: &str = "usage: ironpost completions [-h] {bash,zsh,fish,powershell}";
 const CHECK_USAGE: &str =
     "usage: ironpost check [-h] --policy POLICY --log LOG [--judge COMMAND] [call]";
 const LOG_USAGE: &str = "usage: ironpost log [-h] --log LOG";
 const AUDIT_USAGE: &str = "usage: ironpost audit [-h] --log LOG --sample SAMPLE";
+const VALIDATE_USAGE: &str = "usage: ironpost validate [-h] --policy POLICY";
+const EXPLAIN_USAGE: &str =
+    "usage: ironpost explain [-h] --policy POLICY [--judge COMMAND] [--pretty] [call]";
 const CHECK_HELP: &str = "The judge command is an external program the check command consults for a call the policy refers. It runs through the system shell, so the value may name a program together with its arguments. It receives the request document on its standard input as one canonical line and answers with the reply body on its standard output, under a timeout of thirty seconds the library fixes. With no judge command configured, every referred call is decided on the no transport fallback.";
 const AUDIT_HELP: &str = "The audit ranks recorded calls by their recorded scores and decides nothing. It reads the audit log whole and prints one report naming the count of each class of record and the sample of the highest ranked allows the named size asks for.";
 const LOG_HELP: &str = "The log command prints the records of one audit log back, one canonical line for each record, after verifying every line as a decision record, and it decides nothing. A log that does not read back whole is refused as corruption naming the line that fails.";
+const VALIDATE_HELP: &str = "The validate command strictly parses and validates one policy document and prints a summary with rule counts and authoring warnings without evaluating any call or opening any audit log.";
+const EXPLAIN_HELP: &str = "The explain command evaluates one call document against a policy without opening or writing any audit log, reporting the winning stage, normalized fields, matching deny rules, and shadowed permissive rules.";
 
 /// Report one error line on standard error. The write is
 /// fallible and its failure is swallowed, because the error
@@ -87,6 +94,12 @@ fn print_help(command: &str, usage: &str) -> std::io::Result<()> {
     }
     if command == "log" {
         print_line(LOG_HELP)?;
+    }
+    if command == "validate" {
+        print_line(VALIDATE_HELP)?;
+    }
+    if command == "explain" {
+        print_line(EXPLAIN_HELP)?;
     }
     Ok(())
 }
@@ -330,12 +343,115 @@ fn audit(log_path: PathBuf, sample_size: usize) -> i32 {
     }
 }
 
+fn validate_cmd(policy_path: PathBuf) -> i32 {
+    let bytes = match std::fs::read(&policy_path) {
+        Ok(bytes) => bytes,
+        Err(exc) => {
+            fail(&policy_at_cannot_be_read(&policy_path, &exc));
+            return 2;
+        }
+    };
+    let text = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(exc) => {
+            fail(&policy_at_cannot_be_read(&policy_path, &exc));
+            return 2;
+        }
+    };
+    let document = match strict_parse(&text) {
+        Ok(doc) => doc,
+        Err(_) => {
+            fail(&format!(
+                "the policy at {} does not parse as strict JSON",
+                policy_path.display()
+            ));
+            return 2;
+        }
+    };
+    match load_policy(&document) {
+        Ok(policy) => {
+            let summary = validate_policy_summary(&policy);
+            let line = canonical_line(&summary);
+            if print_line(&line).is_err() {
+                fail("the policy summary could not be printed");
+                return 2;
+            }
+            0
+        }
+        Err(exc) => {
+            fail(&exc.0);
+            1
+        }
+    }
+}
+
+fn explain_cmd(
+    policy_path: PathBuf,
+    judge_command: Option<String>,
+    pretty: bool,
+    call_path: Option<PathBuf>,
+) -> i32 {
+    let call_text = match read_call_text(&call_path) {
+        Ok(text) => text,
+        Err(exc) => {
+            fail(&exc.0);
+            return 2;
+        }
+    };
+    let document: Value = match strict_parse(&call_text) {
+        Ok(document) => document,
+        Err(_) => {
+            fail("the call document does not parse as strict JSON");
+            return 2;
+        }
+    };
+    let (policy, policy_error) = load_policy_file(&policy_path);
+    let at = now_iso();
+    let report = match &judge_command {
+        Some(command) => {
+            let transport = SubprocessTransport::new(command);
+            explain(
+                policy.as_ref(),
+                policy_error.as_deref(),
+                &document,
+                &at,
+                Some(&transport),
+            )
+        }
+        None => explain(
+            policy.as_ref(),
+            policy_error.as_deref(),
+            &document,
+            &at,
+            None,
+        ),
+    };
+    let output = if pretty {
+        format_explain_pretty(&report)
+    } else {
+        canonical_line(&report)
+    };
+    if print_line(&output).is_err() {
+        fail("the explanation could not be printed");
+        return 2;
+    }
+    match report
+        .get("decision")
+        .and_then(|d| d.get("decision"))
+        .and_then(|v| v.as_str())
+    {
+        Some("allow") | Some("rewrite") => 0,
+        _ => 1,
+    }
+}
+
 struct ParsedArgs {
     policy: Option<PathBuf>,
     log: Option<PathBuf>,
     judge: Option<String>,
     sample: Option<usize>,
     call: Option<PathBuf>,
+    pretty: bool,
 }
 
 /// Split one argument token at its first equals sign, keeping
@@ -471,6 +587,8 @@ fn usage_of(command: &str) -> &'static str {
     match command {
         "check" => CHECK_USAGE,
         "audit" => AUDIT_USAGE,
+        "validate" => VALIDATE_USAGE,
+        "explain" => EXPLAIN_USAGE,
         _ => LOG_USAGE,
     }
 }
@@ -480,6 +598,8 @@ fn parse_subcommand(command: &str, args: &[OsString]) -> Result<ParsedArgs, (Str
     let known: &[&str] = match command {
         "check" => &["--policy", "--log", "--judge", "--help"],
         "audit" => &["--log", "--sample", "--help"],
+        "validate" => &["--policy", "--help"],
+        "explain" => &["--policy", "--judge", "--pretty", "--help"],
         _ => &["--log", "--help"],
     };
     let mut parsed = ParsedArgs {
@@ -488,6 +608,7 @@ fn parse_subcommand(command: &str, args: &[OsString]) -> Result<ParsedArgs, (Str
         judge: None,
         sample: None,
         call: None,
+        pretty: false,
     };
     let mut positional_only = false;
     let mut index = 0;
@@ -519,6 +640,20 @@ fn parse_subcommand(command: &str, args: &[OsString]) -> Result<ParsedArgs, (Str
                     ));
                 }
                 return help_outcome(command, usage);
+            }
+            if option == "--pretty" {
+                if let Some(value) = &inline {
+                    return Err((
+                        format!(
+                            "argument --pretty: ignored explicit argument '{}'",
+                            value.to_string_lossy()
+                        ),
+                        2,
+                    ));
+                }
+                parsed.pretty = true;
+                index += 1;
+                continue;
             }
             let value = match inline {
                 Some(value) => PathBuf::from(value),
@@ -572,7 +707,7 @@ fn parse_subcommand(command: &str, args: &[OsString]) -> Result<ParsedArgs, (Str
         {
             return Err((unrecognized_arguments(&token_text), 2));
         }
-        if command == "check" && parsed.call.is_none() {
+        if (command == "check" || command == "explain") && parsed.call.is_none() {
             parsed.call = Some(PathBuf::from(token));
         } else {
             return Err((unrecognized_arguments(&token_text), 2));
@@ -580,10 +715,12 @@ fn parse_subcommand(command: &str, args: &[OsString]) -> Result<ParsedArgs, (Str
         index += 1;
     }
     let mut missing: Vec<&str> = Vec::new();
-    if command == "check" && parsed.policy.is_none() {
+    if (command == "check" || command == "validate" || command == "explain")
+        && parsed.policy.is_none()
+    {
         missing.push("--policy");
     }
-    if parsed.log.is_none() {
+    if (command == "check" || command == "log" || command == "audit") && parsed.log.is_none() {
         missing.push("--log");
     }
     if command == "audit" && parsed.sample.is_none() {
@@ -611,16 +748,16 @@ fn print_raw(text: &str) -> std::io::Result<()> {
 fn completions_script(shell: &str) -> Option<&'static str> {
     match shell {
         "bash" => Some(
-            "_ironpost_completions() {\n    local cur prev\n    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n    if [[ ${COMP_CWORD} -eq 1 ]]; then\n        COMPREPLY=( $(compgen -W \"check log audit completions -h --help -V --version\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"completions\" ]]; then\n        COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"${cur}\") )\n        return 0\n    fi\n    COMPREPLY=( $(compgen -W \"check log audit completions -h --help -V --version\" -- \"${cur}\") )\n}\ncomplete -F _ironpost_completions ironpost\n",
+            "_ironpost_completions() {\n    local cur prev\n    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n    if [[ ${COMP_CWORD} -eq 1 ]]; then\n        COMPREPLY=( $(compgen -W \"check log audit validate explain mcp completions -h --help -V --version\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"completions\" ]]; then\n        COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"${cur}\") )\n        return 0\n    fi\n    COMPREPLY=( $(compgen -W \"check log audit validate explain mcp completions -h --help -V --version\" -- \"${cur}\") )\n}\ncomplete -F _ironpost_completions ironpost\n",
         ),
         "zsh" => Some(
-            "#compdef ironpost\n_ironpost() {\n    local -a subcommands\n    subcommands=('check' 'log' 'audit' 'completions')\n    if (( CURRENT == 2 )); then\n        _describe 'command' subcommands\n    elif [[ ${words[2]} == completions ]]; then\n        compadd bash zsh fish powershell\n    else\n        _files\n    fi\n}\ncompdef _ironpost ironpost\n",
+            "#compdef ironpost\n_ironpost() {\n    local -a subcommands\n    subcommands=('check' 'log' 'audit' 'validate' 'explain' 'mcp' 'completions')\n    if (( CURRENT == 2 )); then\n        _describe 'command' subcommands\n    elif [[ ${words[2]} == completions ]]; then\n        compadd bash zsh fish powershell\n    else\n        _files\n    fi\n}\ncompdef _ironpost ironpost\n",
         ),
         "fish" => Some(
-            "complete -c ironpost -n '__fish_use_subcommand' -a 'check'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'log'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'audit'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'completions'\ncomplete -c ironpost -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell'\n",
+            "complete -c ironpost -n '__fish_use_subcommand' -a 'check'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'log'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'audit'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'validate'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'explain'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'mcp'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'completions'\ncomplete -c ironpost -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell'\n",
         ),
         "powershell" => Some(
-            "Register-ArgumentCompleter -Native -CommandName ironpost -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $items = @('check', 'log', 'audit', 'completions', '-h', '--help', '-V', '--version', 'bash', 'zsh', 'fish', 'powershell')\n    $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
+            "Register-ArgumentCompleter -Native -CommandName ironpost -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $items = @('check', 'log', 'audit', 'validate', 'explain', 'mcp', 'completions', '-h', '--help', '-V', '--version', 'bash', 'zsh', 'fish', 'powershell')\n    $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
         ),
         _ => None,
     }
@@ -714,30 +851,41 @@ fn run() -> i32 {
         }
     }
     match first.as_str() {
-        "check" | "log" | "audit" => match parse_subcommand(&first, &args[1..]) {
-            Ok(parsed) => {
-                if first == "check" {
-                    check(
-                        parsed.policy.unwrap(),
-                        parsed.log.unwrap(),
-                        parsed.judge,
-                        parsed.call,
-                    )
-                } else if first == "audit" {
-                    audit(parsed.log.unwrap(), parsed.sample.unwrap())
-                } else {
-                    log(parsed.log.unwrap())
+        "check" | "log" | "audit" | "validate" | "explain" => {
+            match parse_subcommand(&first, &args[1..]) {
+                Ok(parsed) => {
+                    if first == "check" {
+                        check(
+                            parsed.policy.unwrap(),
+                            parsed.log.unwrap(),
+                            parsed.judge,
+                            parsed.call,
+                        )
+                    } else if first == "audit" {
+                        audit(parsed.log.unwrap(), parsed.sample.unwrap())
+                    } else if first == "validate" {
+                        validate_cmd(parsed.policy.unwrap())
+                    } else if first == "explain" {
+                        explain_cmd(
+                            parsed.policy.unwrap(),
+                            parsed.judge,
+                            parsed.pretty,
+                            parsed.call,
+                        )
+                    } else {
+                        log(parsed.log.unwrap())
+                    }
+                }
+                Err((detail, code)) => {
+                    if detail.is_empty() {
+                        code
+                    } else {
+                        let usage = usage_of(first.as_str());
+                        arg_error(usage, &detail)
+                    }
                 }
             }
-            Err((detail, code)) => {
-                if detail.is_empty() {
-                    code
-                } else {
-                    let usage = usage_of(first.as_str());
-                    arg_error(usage, &detail)
-                }
-            }
-        },
+        }
         "completions" => run_completions(&args[1..]),
         _ => arg_error(MAIN_USAGE, &format!("invalid choice: {first}")),
     }

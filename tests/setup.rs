@@ -1442,8 +1442,8 @@ fn readme_status_names_the_highest_pc_obligation() {
             }
         }
     }
-    // Mechanical consequence of obligation PC-41 adding supply-chain, installers, and benchmark obligations.
-    assert_eq!(highest, 41);
+    // Mechanical consequence of obligation PC-42 adding validate and explain summary obligations.
+    assert_eq!(highest, 42);
     let readme = read("README.md");
     assert!(status_section(&readme).contains(&format!("PC-{highest}")));
 }

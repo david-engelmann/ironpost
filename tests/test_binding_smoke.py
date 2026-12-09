@@ -1061,3 +1061,65 @@ def test_pc37_version_and_pep561_type_stubs(tmp_path):
         assert hasattr(ironpost, name), name
 
 
+def test_pc42_validate_policy_and_explain(tmp_path):
+    starter = json.loads(
+        (REPO_ROOT / "examples" / "policies" / "coding_agent_policy.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    summary = ironpost.validate_policy(starter)
+    assert summary["format"] == "ironpost-policy-summary/1"
+    assert summary["default"] == "deny"
+    assert summary["rule_count"] == 27
+    assert summary["warnings"] == []
+
+    with pytest.raises(ironpost.CallerError):
+        ironpost.validate_policy({"format": "ironpost-policy/1", "default": "deny"})
+
+    traversal_call = {
+        "format": "ironpost-call/1",
+        "kind": "file",
+        "operation": "read",
+        "path": "/work/../etc/passwd",
+    }
+    report = ironpost.explain(starter, traversal_call, AT)
+    assert report["format"] == "ironpost-explain/1"
+    assert report["winning_stage"] == "deny_rule"
+    assert report["decision"]["decision"] == "deny"
+    assert report["deny_matches"] == ["deny-parent-mid"]
+    assert report["shadowed_rules"] == ["allow-work-read"]
+    assert report["normalized"]["path_norm"] == "/etc/passwd"
+    assert list(tmp_path.iterdir()) == []
+
+    shell_call = {
+        "format": "ironpost-call/1",
+        "kind": "shell",
+        "argv": ["cargo", "test"],
+    }
+    reply = json.dumps(
+        {
+            "model": "jev-1.14.0",
+            "answers": {
+                "verdict": {
+                    "type": "choice",
+                    "choice": "allow",
+                    "confidence": 0.93,
+                    "probabilities": {
+                        "allow": 0.93,
+                        "deny": 0.03,
+                        "escalate": 0.03,
+                        "other": 0.01,
+                    },
+                },
+                "risk": {"type": "score", "score": 3.2, "probabilities": {}},
+            },
+            "usage": {"input_tokens": 10, "output_tokens": 5},
+        }
+    )
+    judged = ironpost.explain(starter, shell_call, AT, transport=lambda _req: reply)
+    assert judged["winning_stage"] == "model"
+    assert judged["decision"]["decision"] == "allow"
+    assert judged["decision"]["format"] == "ironpost-decision/2"
+
+
+
