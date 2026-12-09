@@ -90,6 +90,20 @@ fn is_table_delimiter_row(trimmed: &str) -> bool {
         })
 }
 
+fn strip_html_tags(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut in_tag = false;
+    for ch in line.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' if in_tag => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out
+}
+
 fn check_prose_violations(text: &str) -> Vec<String> {
     let mut violations = Vec::new();
     if text.contains('\u{2014}') {
@@ -117,13 +131,14 @@ fn check_prose_violations(text: &str) -> Vec<String> {
         if in_fence || trimmed.starts_with("<!--") {
             continue;
         }
+        let no_html = strip_html_tags(raw);
         let cleaned = if trimmed.starts_with('|') {
             if is_table_delimiter_row(trimmed) {
                 continue;
             }
-            strip_markdown_link_targets(&strip_inline_code_spans(raw))
+            strip_markdown_link_targets(&strip_inline_code_spans(&no_html))
         } else {
-            strip_markdown_link_targets(raw)
+            strip_markdown_link_targets(&no_html)
         };
         if cleaned.contains(':') {
             violations.push(format!("line {}: colon in prose: {raw}", idx + 1));
@@ -164,7 +179,7 @@ fn prose_scanner_rejects_colons_semicolons_and_table_prose_punctuation() {
     assert!(!check_prose_violations("| col | cell; bad |\n").is_empty());
     assert!(
         check_prose_violations(
-            "Clean [guide](https://example.test/a:b).\n| col | desc |\n| --- | :---: |\n| `a:b` | clean cell |\n"
+            "Clean <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"a.svg\"><img alt=\"logo\" src=\"a.svg\"></picture> [guide](https://example.test/a:b).\n| col | desc |\n| --- | :---: |\n| `a:b` | clean cell |\n"
         )
         .is_empty()
     );
@@ -433,12 +448,12 @@ fn readme_install_avoids_third_party_bare_names_and_links_guides() {
     assert_clean_prose(&readme_path, &readme);
     assert_sanitized(&readme_path, &readme);
 
-    // Mechanical consequence of obligation PC-40 renaming package/repo to ironpost at v0.3.0.
+    // Mechanical consequence of obligation PC-45 advancing ironpost to v0.4.0.
     for required in [
         "cargo install ironpost",
         "pip install ironpost",
         "cargo binstall ironpost",
-        "https://github.com/david-engelmann/ironpost/releases/tag/v0.3.0",
+        "https://github.com/david-engelmann/ironpost/releases/tag/v0.4.0",
         "install.sh",
         "cargo install --path .",
         "[docs/GUIDE.md](docs/GUIDE.md)",
@@ -545,8 +560,9 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
             "{rel} missing light theme rule"
         );
     }
+    // Mechanical consequence of obligation PC-45 advancing ironpost to v0.4.0.
     let hero_svg = std::fs::read_to_string(repo_root().join("docs/assets/hero.svg")).unwrap();
-    assert!(hero_svg.contains(">v0.3.0</text>") && hero_svg.contains("ironpost"));
+    assert!(hero_svg.contains(">v0.4.0</text>") && hero_svg.contains("ironpost"));
     let reject_notsvg = Command::new(find_python())
         .args([
             "-c",
@@ -883,7 +899,7 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
                 "name: Bug report",
                 "SECURITY.md",
                 "ironpost --version",
-                "placeholder: \"ironpost 0.3.0\"",
+                "placeholder: \"ironpost 0.4.0\"",
             ][..],
         ),
         (
@@ -941,10 +957,16 @@ fn pc40_contract_docs_index_examples_index_and_handbook_are_clean() {
         "docs/README.md",
         "examples/README.md",
         "book/src/README.md",
+        "book/src/quickstart.md",
         "book/src/guide.md",
         "book/src/architecture.md",
+        "book/src/system-one-judges.md",
         "book/src/formats.md",
+        "book/src/cli-reference.md",
+        "book/src/mcp-and-plugins.md",
         "book/src/integration.md",
+        "book/src/playground.md",
+        "book/src/benchmarks.md",
         "book/src/security.md",
         "CODE_OF_CONDUCT.md",
     ] {
@@ -1114,4 +1136,46 @@ fn pc43_claude_code_hook_plugins_and_skill_work_offline() {
     assert!(repo_root().join("docs/media/icon.svg").is_file());
     assert!(repo_root().join(".codexignore").is_file());
     assert!(repo_root().join("requirements.lock").is_file());
+}
+
+#[test]
+fn pc45_visual_assets_media_script_and_handbook() {
+    let contract_path = repo_root().join("CONTRACT.md");
+    let contract = std::fs::read_to_string(&contract_path).unwrap();
+    for heading in [
+        "## Browser WASM policy playground amendment",
+        "## Brand visual architecture, storefront documentation, 12-chapter handbook, and v0.4.0 launch parity amendment",
+    ] {
+        let (_, section) = contract
+            .split_once(heading)
+            .unwrap_or_else(|| panic!("missing contract heading {heading}"));
+        assert_clean_prose(&contract_path, section);
+        assert_sanitized(&contract_path, section);
+    }
+
+    let check = Command::new(find_python())
+        .args(["scripts/media/render_assets.py", "--check"])
+        .current_dir(repo_root())
+        .output()
+        .expect("run render_assets.py --check");
+    assert!(
+        check.status.success(),
+        "render_assets.py --check failed: {}",
+        String::from_utf8_lossy(&check.stderr)
+    );
+
+    let summary = std::fs::read_to_string(repo_root().join("book/src/SUMMARY.md")).unwrap();
+    let chapter_count = summary
+        .lines()
+        .filter(|l| l.trim_start().starts_with("- ["))
+        .count();
+    assert_eq!(
+        chapter_count, 12,
+        "book/src/SUMMARY.md must index 12 chapters"
+    );
+
+    let readme = std::fs::read_to_string(repo_root().join("README.md")).unwrap();
+    assert!(readme.contains("docs/media/demo.gif"));
+    assert!(readme.contains("docs/media/ironpost-lockup-dark.svg"));
+    assert!(readme.contains("david-engelmann.github.io/ironpost/playground/"));
 }
