@@ -962,4 +962,11 @@ fn pc40_contract_docs_index_examples_index_and_handbook_are_clean() {
     assert_clean_prose(&contract_path, pc41_section);
     assert_sanitized(&contract_path, pc41_section);
     assert!(pc41_section.contains("Obligation PC-41"));
+
+    let (_, pc42_section) = contract
+        .split_once("## Policy validation summary and read-only explanation amendment")
+        .expect("PC-42 section present");
+    assert_clean_prose(&contract_path, pc42_section);
+    assert_sanitized(&contract_path, pc42_section);
+    assert!(pc42_section.contains("Obligation PC-42"));
 }

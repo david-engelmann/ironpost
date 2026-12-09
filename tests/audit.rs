@@ -770,8 +770,9 @@ fn the_audit_help_states_the_ranking_and_that_it_decides_nothing() {
     let main = run_cli(&["-h"], None);
     assert_eq!(main.status, 0);
     assert!(
-        // Mechanical consequence of obligation PC-40 adding top-level completions subcommand.
-        main.stdout.contains("{check,log,audit,completions}"),
+        // Mechanical consequence of obligation PC-42 adding validate and explain subcommands.
+        main.stdout
+            .contains("{check,log,audit,validate,explain,completions}"),
         "stdout {}",
         main.stdout
     );
