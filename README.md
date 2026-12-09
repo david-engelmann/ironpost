@@ -10,7 +10,7 @@
 
 A local tool-call firewall that sits between an agent and your machine, allowing, denying, or rewriting shell, file, and network calls by rule, and referring the calls its rules leave open to a decision model.
 
-Ironpost is one local binary backed by a Rust library, a thin Python binding over the same library, a read-only stdio MCP server, and a zero-server WebAssembly browser playground. A harness or a person hands it a policy and one structured call record. It answers with one decision record, appends that record to an audit log, and executes nothing itself. Wire format tags (`ironpost-policy/1`, `ironpost-call/1`, `ironpost-decision/1`, `ironpost-decision/2`, and `ironpost-audit/1`) remain permanent protocol identifiers across versions.
+Ironpost is one local binary backed by a Rust library, a thin Python binding over the same library, a local stdio MCP server, and a zero-server WebAssembly browser playground. A harness or a person hands it a policy and one structured call record. It answers with one decision record, appends that record to an audit log, and executes nothing itself. Wire format tags (`ironpost-policy/1`, `ironpost-call/1`, `ironpost-decision/1`, `ironpost-decision/2`, and `ironpost-audit/1`) remain permanent protocol identifiers across versions.
 
 [![CI](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml) [![Crates.io](https://img.shields.io/crates/v/ironpost.svg)](https://crates.io/crates/ironpost) [![PyPI](https://img.shields.io/pypi/v/ironpost.svg)](https://pypi.org/project/ironpost/) [![Docs.rs](https://docs.rs/ironpost/badge.svg)](https://docs.rs/ironpost) [![Handbook](https://img.shields.io/badge/handbook-mdBook-38bdf8.svg)](https://david-engelmann.github.io/ironpost/) [![WASM Playground](https://img.shields.io/badge/playground-WASM-2dd4bf.svg)](https://david-engelmann.github.io/ironpost/playground/) [![Release v0.4.0](https://img.shields.io/github/v/release/david-engelmann/ironpost)](https://github.com/david-engelmann/ironpost/releases/tag/v0.4.0) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -48,7 +48,7 @@ The output is the same on every run.
 | --- | --- |
 | Decide `allow`, `deny`, `rewrite`, or `escalate` for one `shell`, `file`, or `network` call record | Execute the call, or any call |
 | Evaluate rules in fixed contract order where `deny` always preempts `allow`, `rewrite`, and `judge` | Wire itself into an agent harness, which presents each call and acts on each decision |
-| Validate policies (`validate`), explain decisions dry-run (`explain`), and serve read-only `mcp` tools | Bundle model access or credentials, so a referring policy takes an operator `--judge` program |
+| Validate policies (`validate`), explain decisions dry-run (`explain`), and serve local `mcp` tools | Bundle model access or credentials, so a referring policy takes an operator `--judge` program |
 | Refer open calls to a decision model under a confidence bar and fail closed on every transport error | Hold or release credentials, which is the nightlatch question |
 | Append every delivered decision to a locked JSONL audit log and sample that log by risk | Sandbox the process that runs an allowed call |
 
@@ -110,7 +110,7 @@ cargo install --path .
 ironpost completions zsh > ~/.zfunc/_ironpost
 ```
 
-Wire `ironpost` into Claude Code, Claude Desktop, Codex, or Cursor using the bundled plugin descriptors and read-only `ironpost mcp` server.
+Wire `ironpost` into Claude Code, Claude Desktop, Codex, or Cursor using the bundled plugin descriptors and local `ironpost mcp` server.
 
 ```text
 /plugin install ironpost --marketplace david-engelmann/ironpost

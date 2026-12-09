@@ -2028,7 +2028,17 @@ fn pc45_v040_version_parity_across_all_surfaces() {
         (".cursor-plugin/plugin.json", "\"version\": \"0.4.0\""),
         ("SECURITY.md", "0.4.x"),
         ("CHANGELOG.md", "## 0.4.0 on 2026-12-09"),
+        (".github/ISSUE_TEMPLATE/bug_report.yml", "ironpost 0.4.0"),
     ] {
         assert!(read(rel).contains(needle), "{rel} missing {needle}");
     }
+
+    let ci_wf = read(".github/workflows/ci.yml");
+    assert!(
+        ci_wf.contains("cargo check --locked -p ironpost --target wasm32-unknown-unknown --lib")
+    );
+    assert!(ci_wf.contains("cargo test --locked --manifest-path playground/Cargo.toml"));
+
+    let rel_wf = read(".github/workflows/release.yml");
+    assert!(rel_wf.contains("playground/Cargo.toml"));
 }

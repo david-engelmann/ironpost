@@ -11,8 +11,8 @@ Every `ironpost` subcommand follows predictable JSON output and documented exit 
 | `explain` | Dry-run evaluation showing stage, normalization, and shadowed rules (`ironpost-explain/1`) | `--policy`, `--judge`, `--pretty`, optional `CALL` |
 | `log` | Validate and stream every record in an audit log from start to finish | `--log` |
 | `audit` | Sample highest-risk model-referred `allow` decisions (`ironpost-audit/1`) | `--log`, `--sample` |
-| `mcp` | Serve read-only JSON-RPC 2.0 MCP tools over stdio | none |
-| `mcp-config` | Emit copy-ready MCP JSON config (`claude-code`, `claude-desktop`, `codex`, `cursor`) | client name |
+| `mcp` | Serve local JSON-RPC 2.0 MCP tools over stdio (zero calls executed) | none |
+| `mcp-config` | Emit copy-ready MCP config (`claude-code`, `claude-desktop`, `cursor` JSON, `codex` TOML) | client name |
 | `completions` | Generate shell completion scripts (`bash`, `zsh`, `fish`, `powershell`) | shell name |
 
 ## Top-level version flags

@@ -11,7 +11,6 @@ import shutil
 import struct
 import subprocess
 import tempfile
-import time
 import xml.etree.ElementTree as ET
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -404,10 +403,10 @@ SOCIAL_CARD_HTML = f"""<!DOCTYPE html>
           <h1>ironpost</h1>
         </div>
         <div class="headline">Local tool-call firewall for shell, file, and network calls</div>
-        <div class="sub">Deny-first five-stage evaluation, normpath guards, System One model referrals, read-only MCP server, and live WASM playground.</div>
+        <div class="sub">Deny-first five-stage evaluation, normpath guards, System One model referrals, local MCP server, and live WASM playground.</div>
       </div>
       <div class="panel">
-        <div class="row r-deny"><span>file /work/../etc/passwd</span><span class="tag">DENY (169 ns)</span></div>
+        <div class="row r-deny"><span>file /work/../etc/passwd</span><span class="tag">DENY (7.6 us)</span></div>
         <div class="row r-rew"><span>file /work/out/report.txt</span><span class="tag">REWRITE -&gt; staging</span></div>
         <div class="row r-allow"><span>file /work/src/lib.rs</span><span class="tag">ALLOW (7.1 us)</span></div>
         <div class="row r-judge"><span>shell pytest -q (jev-1.14.0)</span><span class="tag">MODEL 0.91 ALLOW</span></div>
@@ -473,7 +472,6 @@ def render_social_card_png() -> None:
 
 def build_real_demo_cast(binary: Path, scratch: Path) -> Path:
     """Run real ironpost commands to produce an authentic asciinema v2 cast."""
-    policy = REPO_ROOT / "examples" / "policies" / "coding_agent_policy.json"
     audit_log = scratch / "demo-audit.jsonl"
 
     def run_cli(args: list[str], stdin_data: str | None = None) -> tuple[int, str]:
@@ -488,8 +486,8 @@ def build_real_demo_cast(binary: Path, scratch: Path) -> Path:
 
     _, ver_out = run_cli(["--version"])
     _, val_out = run_cli(["validate", "--policy", "examples/policies/coding_agent_policy.json"])
-    _, exp_out = run_cli(
-        ["explain", "--policy", "examples/policies/coding_agent_policy.json"],
+    _, exp_pretty = run_cli(
+        ["explain", "--policy", "examples/policies/coding_agent_policy.json", "--pretty"],
         '{"format":"ironpost-call/1","kind":"file","operation":"read","path":"/work/../etc/passwd"}',
     )
     _, rew_out = run_cli(
@@ -528,18 +526,9 @@ def build_real_demo_cast(binary: Path, scratch: Path) -> Path:
         0.9,
     )
 
-    exp_obj = json.loads(exp_out)
     type_cmd("ironpost explain --policy coding_agent_policy.json --pretty < traversal.json")
-    pretty_excerpt = "\r\n".join(
-        [
-            "  \x1b[1;31mdecision:\x1b[0m       " + exp_obj["decision"]["decision"],
-            "  \x1b[1;31mwinning_stage:\x1b[0m  " + exp_obj["winning_stage"],
-            "  \x1b[33mdeny_matches:\x1b[0m   " + json.dumps(exp_obj["deny_matches"]),
-            "  \x1b[33mshadowed_rules:\x1b[0m " + json.dumps(exp_obj["shadowed_rules"]),
-            "  \x1b[36mpath_norm:\x1b[0m      " + exp_obj["normalized"]["path_norm"],
-        ]
-    )
-    emit(pretty_excerpt + "\r\n\r\n", 1.8)
+    pretty_lines = [line for line in exp_pretty.splitlines()[:7]]
+    emit("\x1b[33m" + "\r\n".join(pretty_lines) + "\x1b[0m\r\n\r\n", 1.8)
 
     rew_obj = json.loads(rew_out)
     type_cmd("ironpost check --policy coding_agent_policy.json --log audit.jsonl < write.json")
@@ -638,15 +627,16 @@ def check_all() -> None:
 
     for rel in ("hero.svg", "architecture.svg", "safety-stack.svg", "social-card.svg"):
         validate_svg_file(DOCS_ASSETS / rel)
-    assert f">{VERSION_TAG}</text>" in (DOCS_ASSETS / "hero.svg").read_text(encoding="utf-8")
-    assert f">{VERSION_TAG}</text>" in (DOCS_ASSETS / "social-card.svg").read_text(encoding="utf-8")
+    for rel in ("hero.svg", "hero-dark.svg", "hero-light.svg", "social-card.svg"):
+        assert f">{VERSION_TAG}</text>" in (DOCS_ASSETS / rel).read_text(encoding="utf-8"), f"{rel} stale version"
 
     sc_dark = DOCS_MEDIA / "social-card-dark.png"
     sc_asset = DOCS_ASSETS / "social-card.png"
     assert png_dimensions(sc_dark) == (1280, 640)
     assert sc_dark.read_bytes() == sc_asset.read_bytes(), "social-card.png out of sync"
 
-    png_dimensions(DOCS_MEDIA / "demo-poster.png")
+    pw, ph = png_dimensions(DOCS_MEDIA / "demo-poster.png")
+    assert pw >= 640 and ph >= 320, f"unexpected demo-poster.png dimensions {pw}x{ph}"
     demo_gif = DOCS_MEDIA / "demo.gif"
     gif_bytes = demo_gif.read_bytes()
     assert gif_bytes[:6] in (b"GIF87a", b"GIF89a"), "demo.gif missing GIF header"

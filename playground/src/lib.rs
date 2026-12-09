@@ -211,7 +211,7 @@ pub fn evaluate_playground(
                         ("decision", Value::text("deny")),
                         ("format", Value::text("ironpost-decision/1")),
                         ("interpreter", Value::Bool(false)),
-                        ("reason", malformed.clone()),
+                        ("reason", Value::Null),
                         ("rewritten_call", Value::Null),
                         (
                             "source",

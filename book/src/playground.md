@@ -1,6 +1,6 @@
 # Zero-Server WASM Policy Playground
 
-The [live Policy Playground](./playground/) compiles the pure Rust `ironpost` engine (`validate_policy_summary`, `explain`, `canonical`, `call_digest`, and `JudgeTransport`) directly to `wasm32-unknown-unknown` inside a standalone browser UI with zero backend server, zero network requests, and zero credentials.
+The [live Policy Playground](https://david-engelmann.github.io/ironpost/playground/) compiles the pure Rust `ironpost` engine (`validate_policy_summary`, `explain`, `canonical`, `call_digest`, and `JudgeTransport`) directly to `wasm32-unknown-unknown` inside a standalone browser UI with zero backend server, zero network requests, and zero credentials.
 
 ## Interactive capabilities
 

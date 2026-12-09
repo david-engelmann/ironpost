@@ -1175,7 +1175,16 @@ fn pc45_visual_assets_media_script_and_handbook() {
     );
 
     let readme = std::fs::read_to_string(repo_root().join("README.md")).unwrap();
-    assert!(readme.contains("docs/media/demo.gif"));
-    assert!(readme.contains("docs/media/ironpost-lockup-dark.svg"));
-    assert!(readme.contains("david-engelmann.github.io/ironpost/playground/"));
+    for required in [
+        "docs/media/demo.gif",
+        "docs/media/ironpost-lockup-dark.svg",
+        "docs/media/how-it-works-dark.svg",
+        "docs/media/referral-envelope-dark.svg",
+        "david-engelmann.github.io/ironpost/playground/",
+        "## Measured throughput",
+        "install.ps1",
+        "packaging/homebrew/ironpost.rb",
+    ] {
+        assert!(readme.contains(required), "README.md missing {required}");
+    }
 }

@@ -18,6 +18,7 @@ jobs:
         with:
           toolchain: "1.91.1"
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
       - name: Run the tests
         run: cargo test
       - name: Run the codepoint scan
@@ -30,6 +31,10 @@ jobs:
         env:
           RUSTDOCFLAGS: "-D warnings"
         run: cargo doc --locked --no-deps
+      - name: Check wasm32 library and test playground crate
+        run: |
+          cargo check --locked -p ironpost --target wasm32-unknown-unknown --lib
+          cargo test --locked --manifest-path playground/Cargo.toml
   python-binding:
     name: python binding smoke
     runs-on: ubuntu-latest
