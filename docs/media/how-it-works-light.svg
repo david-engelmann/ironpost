@@ -22,29 +22,29 @@
   <line x1="244" y1="201" x2="260" y2="201" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
   <rect x="262" y="94" width="210" height="214" rx="14" fill="#ffffff" stroke="#0f766e" stroke-width="1.4"/>
   <rect x="276" y="112" width="182" height="30" rx="8" fill="#f0fdfa"/>
-  <text x="367" y="131" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="700" fill="#0f766e">2. POLICY SCHEMA</text>
-  <text x="367" y="178" text-anchor="middle" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="600" fill="#1e293b">Validate rules &amp; limits</text>
+  <text x="367" y="131" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="700" fill="#0f766e">2. POLICY &amp; CALL</text>
+  <text x="367" y="178" text-anchor="middle" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="600" fill="#1e293b">Validate schema &amp; args</text>
   <rect x="284" y="246" width="166" height="34" rx="17" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
   <text x="367" y="267" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="600" fill="#334155">169 ns normpath</text>
   <line x1="474" y1="201" x2="490" y2="201" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
   <rect x="492" y="94" width="210" height="214" rx="14" fill="#ffffff" stroke="#b91c1c" stroke-width="1.4"/>
   <rect x="506" y="112" width="182" height="30" rx="8" fill="#fef2f2"/>
   <text x="597" y="131" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="700" fill="#b91c1c">3. DENY RULES</text>
-  <text x="597" y="178" text-anchor="middle" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="600" fill="#1e293b">Preempt allow &amp; judge</text>
+  <text x="597" y="178" text-anchor="middle" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="600" fill="#1e293b">Preempt all permissive</text>
   <rect x="514" y="246" width="166" height="34" rx="17" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
   <text x="597" y="267" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="600" fill="#334155">No shadow bypass</text>
   <line x1="704" y1="201" x2="720" y2="201" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
   <rect x="722" y="94" width="210" height="214" rx="14" fill="#ffffff" stroke="#4f46e5" stroke-width="1.4"/>
   <rect x="736" y="112" width="182" height="30" rx="8" fill="#f5f3ff"/>
-  <text x="827" y="131" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="700" fill="#6d28d9">4. ALLOW / REWRITE</text>
-  <text x="827" y="178" text-anchor="middle" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="600" fill="#1e293b">Settle or rewrite path</text>
+  <text x="827" y="131" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="700" fill="#6d28d9">4. ALLOW / REW / JUDGE</text>
+  <text x="827" y="178" text-anchor="middle" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="600" fill="#1e293b">First match settles</text>
   <rect x="744" y="246" width="166" height="34" rx="17" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
   <text x="827" y="267" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="600" fill="#334155">2.8 - 8.4 us eval</text>
   <line x1="934" y1="201" x2="950" y2="201" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/>
   <rect x="952" y="94" width="210" height="214" rx="14" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/>
   <rect x="966" y="112" width="182" height="30" rx="8" fill="#fffbeb"/>
-  <text x="1057" y="131" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="700" fill="#b45309">5. JUDGE / AUDIT</text>
-  <text x="1057" y="178" text-anchor="middle" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="600" fill="#1e293b">System One &amp; lock log</text>
+  <text x="1057" y="131" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="700" fill="#b45309">5. DEFAULT &amp; AUDIT</text>
+  <text x="1057" y="178" text-anchor="middle" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="14" font-weight="600" fill="#1e293b">Close &amp; append JSONL</text>
   <rect x="974" y="246" width="166" height="34" rx="17" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
-  <text x="1057" y="267" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="600" fill="#334155">SHA-256 JSONL</text>
+  <text x="1057" y="267" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="12" font-weight="600" fill="#334155">SHA-256 + fs2 lock</text>
 </svg>

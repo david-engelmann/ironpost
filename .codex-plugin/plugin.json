@@ -25,8 +25,8 @@
     "category": "Security",
     "capabilities": ["Read"],
     "websiteURL": "https://david-engelmann.github.io/ironpost/",
-    "privacyPolicyURL": "https://david-engelmann.github.io/ironpost/security.html",
-    "termsOfServiceURL": "https://david-engelmann.github.io/ironpost/security.html#operational-boundaries",
+    "privacyPolicyURL": "https://david-engelmann.github.io/ironpost/security.html#privacy-notice",
+    "termsOfServiceURL": "https://david-engelmann.github.io/ironpost/security.html#terms-of-use",
     "defaultPrompt": [
       "Validate this ironpost policy for path traversal guards",
       "Explain why ironpost denied or rewrote this proposed tool call",

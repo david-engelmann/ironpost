@@ -11,9 +11,13 @@ The [live Policy Playground](https://david-engelmann.github.io/ironpost/playgrou
 
 ## Building locally
 
-Build the WebAssembly bundle into `playground/target/pkg` using `wasm-pack` and serve `target/mdbook/playground` locally for offline verification.
+Build the WebAssembly bundle into `playground/target/pkg`, stage the web files under `target/mdbook/playground`, and serve locally for offline verification.
 
 ```sh
 rustup target add wasm32-unknown-unknown --toolchain 1.91.1
 wasm-pack build playground --target web --out-dir target/pkg --no-opt
+mkdir -p target/mdbook/playground
+cp playground/web/index.html target/mdbook/playground/
+cp playground/target/pkg/*.js playground/target/pkg/*.wasm target/mdbook/playground/
+python3 -m http.server --directory target/mdbook/playground 8080
 ```

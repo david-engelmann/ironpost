@@ -2,11 +2,13 @@
 
 Verify `ironpost` locally in under a minute using the bundled coding-agent policy and sample calls.
 
-## 1. Install the binary
+## 1. Install and clone starter assets
 
 ```sh
 cargo install ironpost
 ironpost --version
+git clone https://github.com/david-engelmann/ironpost.git
+cd ironpost
 ```
 
 ## 2. Validate a policy document

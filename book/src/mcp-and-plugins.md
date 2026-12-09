@@ -25,6 +25,6 @@ ironpost mcp-config codex
 ironpost mcp-config cursor
 ```
 
-## Standalone harness hooks
+## Harness hooks and Python dispatch examples
 
-For deterministic tool interception outside MCP, copy [`examples/hooks/claude_code_pretooluse.py`](https://github.com/david-engelmann/ironpost/blob/main/examples/hooks/claude_code_pretooluse.py) or [`examples/hooks/python_tool_loop.py`](https://github.com/david-engelmann/ironpost/blob/main/examples/hooks/python_tool_loop.py) into your harness configuration. Both enforce fail-closed denial on malformed inputs and translate `rewrite` outcomes into native `updatedInput` objects.
+For deterministic tool interception outside MCP, adapt [`examples/hooks/claude_code_pretooluse.py`](https://github.com/david-engelmann/ironpost/blob/main/examples/hooks/claude_code_pretooluse.py) as a standalone Claude Code `PreToolUse` hook enforcing fail-closed denial and native `updatedInput` rewrites, or see [`examples/hooks/python_tool_loop.py`](https://github.com/david-engelmann/ironpost/blob/main/examples/hooks/python_tool_loop.py) for an in-process Python dispatcher wrapping tool execution with `ironpost.check`.

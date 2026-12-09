@@ -92,14 +92,21 @@ fn is_table_delimiter_row(trimmed: &str) -> bool {
 
 fn strip_html_tags(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
-    let mut in_tag = false;
-    for ch in line.chars() {
-        match ch {
-            '<' => in_tag = true,
-            '>' if in_tag => in_tag = false,
-            _ if !in_tag => out.push(ch),
-            _ => {}
+    let mut i = 0;
+    let bytes = line.as_bytes();
+    while i < bytes.len() {
+        if bytes[i] == b'<'
+            && i + 1 < bytes.len()
+            && (bytes[i + 1].is_ascii_alphabetic() || bytes[i + 1] == b'/')
+        {
+            if let Some(rel_end) = line[i + 1..].find('>') {
+                i = i + 1 + rel_end + 1;
+                continue;
+            }
         }
+        let ch = line[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
     }
     out
 }
@@ -177,6 +184,7 @@ fn prose_scanner_rejects_colons_semicolons_and_table_prose_punctuation() {
     assert!(!check_prose_violations("Plain sentence; bad.").is_empty());
     assert!(!check_prose_violations("| col | cell: bad |\n").is_empty());
     assert!(!check_prose_violations("| col | cell; bad |\n").is_empty());
+    assert!(!check_prose_violations("Keep x < y: bad prose.\n").is_empty());
     assert!(
         check_prose_violations(
             "Clean <picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"a.svg\"><img alt=\"logo\" src=\"a.svg\"></picture> [guide](https://example.test/a:b).\n| col | desc |\n| --- | :---: |\n| `a:b` | clean cell |\n"

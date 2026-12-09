@@ -4,9 +4,9 @@ This directory holds the operator and policy authoring guide, editorial brand vi
 
 ## Documents and references
 
-- [GUIDE.md](GUIDE.md), the single-page operator and policy authoring guide covering fixed five-stage evaluation order, shell and file and network matchers, `path2` destination normalization, `rewrite` staging, System One referrals, `validate` and `explain`, and risk-ranked audit sampling.
+- [GUIDE.md](GUIDE.md), the single-page operator and policy authoring guide covering fixed five-stage evaluation order, shell and file and network matchers, `path2` destination normalization, `rewrite` staging, System One referrals, and risk-ranked audit sampling.
 - [Operator Handbook](../book/src/SUMMARY.md), the twelve-chapter `mdBook` manual published at [david-engelmann.github.io/ironpost](https://david-engelmann.github.io/ironpost/).
-- [Live WASM Policy Playground](../playground/web/index.html), published alongside the handbook at [david-engelmann.github.io/ironpost/playground](https://david-engelmann.github.io/ironpost/playground/).
+- [Live WASM Policy Playground](https://david-engelmann.github.io/ironpost/playground/), published alongside the handbook from [playground/web/index.html](../playground/web/index.html).
 - [CONTRACT.md](../CONTRACT.md), the complete obligation specification from `PC-1` through `PC-45`.
 - [EXHIBIT.md](../EXHIBIT.md), the calibrated denial and boundary doctrine embedded into System One referral requests.
 - [examples/README.md](../examples/README.md), runnable Rust and Python quickstarters, standalone hook recipes, and the starter coding-agent policy template.

@@ -122,10 +122,10 @@ def render_how_it_works_svg(mode: str) -> str:
     p = THEMES[mode]
     stages = [
         ("1. STRICT PARSE", "Reject duplicate keys", "732 ns / call", p["blue_bg"], p["blue_ink"], p["accent"]),
-        ("2. POLICY SCHEMA", "Validate rules &amp; limits", "169 ns normpath", p["teal_bg"], p["teal_ink"], p["teal_ink"]),
-        ("3. DENY RULES", "Preempt allow &amp; judge", "No shadow bypass", p["red_bg"], p["red_ink"], p["red_ink"]),
-        ("4. ALLOW / REWRITE", "Settle or rewrite path", "2.8 - 8.4 us eval", p["purple_bg"], p["purple_ink"], p["accent2"]),
-        ("5. JUDGE / AUDIT", "System One &amp; lock log", "SHA-256 JSONL", p["amber_bg"], p["amber_ink"], p["amber_ink"]),
+        ("2. POLICY &amp; CALL", "Validate schema &amp; args", "169 ns normpath", p["teal_bg"], p["teal_ink"], p["teal_ink"]),
+        ("3. DENY RULES", "Preempt all permissive", "No shadow bypass", p["red_bg"], p["red_ink"], p["red_ink"]),
+        ("4. ALLOW / REW / JUDGE", "First match settles", "2.8 - 8.4 us eval", p["purple_bg"], p["purple_ink"], p["accent2"]),
+        ("5. DEFAULT &amp; AUDIT", "Close &amp; append JSONL", "SHA-256 + fs2 lock", p["amber_bg"], p["amber_ink"], p["amber_ink"]),
     ]
     cards = []
     for idx, (title, sub, metric, bg, ink, border) in enumerate(stages):

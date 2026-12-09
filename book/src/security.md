@@ -14,3 +14,11 @@ sha256sum -c --ignore-missing SHA256SUMS.txt
 - Note that `--judge CMD` executes `CMD` through the host shell (`sh -c` on Unix, `cmd /C` on Windows) so operator-supplied arguments work cleanly, meaning `--judge` strings must come only from trusted operator configuration and never from untrusted agent input.
 - The `ironpost mcp` server runs strictly locally with zero call execution and zero network access (`validate_policy`, `explain_call`, `verify_log`, and `audit_log` are read-only while `check_call` appends decisions to `log_path` under an exclusive lock) and enforces a one-mebibyte maximum request line limit.
 - Report suspected vulnerabilities privately through [GitHub Security Advisories](https://github.com/david-engelmann/ironpost/security/advisories/new).
+
+## Privacy Notice
+
+Ironpost runs completely locally on the caller machine, collects no telemetry, sends no network requests from its core library or MCP server, and writes audit records only to the local JSONL log path configured by the operator. When the browser WebAssembly playground is used, all policy evaluation runs client-side inside WebAssembly with zero server calls.
+
+## Terms of Use
+
+Ironpost is licensed under the MIT License ([LICENSE](https://github.com/david-engelmann/ironpost/blob/main/LICENSE)) and executes zero tool calls itself. Operators remain responsible for wiring allowed, rewritten, denied, or escalated decisions into their execution environment.
