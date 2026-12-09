@@ -27,12 +27,14 @@
 //! rendered as the Python repr renders them, because decision
 //! digests and audit log lines are those bytes.
 
+#[cfg(not(target_arch = "wasm32"))]
 pub mod audit;
 pub mod call;
 pub mod errors;
 pub mod evaluate;
 pub mod explain;
 pub mod matching;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod mcp;
 pub mod policy;
 pub mod providers;
@@ -108,6 +110,7 @@ const PORT_MAX: i64 = 65535;
 const INT_DIGIT_LIMIT: usize = 4300;
 const MAX_DEPTH: usize = 1000;
 
+#[cfg(not(target_arch = "wasm32"))]
 pub use audit::{append_decision, audit_log, read_log};
 pub use call::{is_interpreter_call, validate_call};
 pub use errors::{
@@ -116,6 +119,7 @@ pub use errors::{
 pub use evaluate::{evaluate, evaluate_with_transport};
 pub use explain::{explain, format_explain_pretty, validate_policy_summary};
 pub use matching::normpath;
+#[cfg(not(target_arch = "wasm32"))]
 pub use mcp::{format_mcp_config, handle_mcp_line, serve_stdio, MAX_MCP_LINE_BYTES};
 pub use policy::{load_policy, ArgCondition, Judgment, Match, Matcher, Policy, Rule, Substitute};
 pub use providers::{
@@ -123,6 +127,8 @@ pub use providers::{
     normalize_provider_reply, wire_model_name, DecisionProvider,
 };
 pub use reader::strict_parse;
-pub use transport::{FixtureTransport, JudgeTransport, SubprocessTransport, TransportError};
+#[cfg(not(target_arch = "wasm32"))]
+pub use transport::SubprocessTransport;
+pub use transport::{FixtureTransport, JudgeTransport, TransportError};
 pub use value::Value;
 pub use writer::{call_digest, canonical};

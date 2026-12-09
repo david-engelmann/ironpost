@@ -1,0 +1,20 @@
+[package]
+name = "ironpost-playground"
+version = "0.3.0"
+edition = "2021"
+publish = false
+description = "WebAssembly browser playground bindings for ironpost."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ironpost = { path = ".." }
+wasm-bindgen = "0.2"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+
+[workspace]
+members = ["."]
