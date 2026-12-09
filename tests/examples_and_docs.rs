@@ -946,10 +946,20 @@ fn pc40_contract_docs_index_examples_index_and_handbook_are_clean() {
         "book/src/formats.md",
         "book/src/integration.md",
         "book/src/security.md",
+        "CODE_OF_CONDUCT.md",
     ] {
         let p = repo_root().join(rel);
         let text = std::fs::read_to_string(&p).unwrap_or_else(|_| panic!("{rel} exists"));
         assert_clean_prose(&p, &text);
         assert_sanitized(&p, &text);
     }
+
+    let (_, pc41_section) = contract
+        .split_once(
+            "## Supply-chain, cross-platform installers, and deterministic benchmarks amendment",
+        )
+        .expect("PC-41 section present");
+    assert_clean_prose(&contract_path, pc41_section);
+    assert_sanitized(&contract_path, pc41_section);
+    assert!(pc41_section.contains("Obligation PC-41"));
 }

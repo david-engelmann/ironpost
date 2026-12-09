@@ -93,11 +93,11 @@ esac
       exit 1
       ;;
   esac
-  if [ "$target_os" = "apple-darwin" ] && [ "$target_arch" = "x86_64" ]; then
-  echo "error: prebuilt macOS archives target aarch64-apple-darwin; build from source with cargo install ironpost" >&2
-  exit 1
-fi
-TARGET="${target_arch}-${target_os}"
+  if [ "$target_os" = "apple-darwin" ] && [ "$target_arch" != "x86_64" ] && [ "$target_arch" != "aarch64" ]; then
+    echo "error: unsupported macOS architecture $arch_raw" >&2
+    exit 1
+  fi
+  TARGET="${target_arch}-${target_os}"
 fi
 
 if [ -z "$BASE_URL" ]; then
