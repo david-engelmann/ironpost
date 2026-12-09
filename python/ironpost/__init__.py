@@ -49,9 +49,11 @@ from ironpost._ironpost import (
     audit_log,
     check,
     detect_provider,
+    explain,
     format_provider_request,
     normalize_provider_reply,
     read_log,
+    validate_policy,
 )
 
 __all__ = [
@@ -65,9 +67,11 @@ __all__ = [
     "audit_log",
     "check",
     "detect_provider",
+    "explain",
     "format_provider_request",
     "normalize_provider_reply",
     "read_log",
+    "validate_policy",
 ]
 
 __version__ = "0.3.0"

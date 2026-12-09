@@ -31,6 +31,7 @@ pub mod audit;
 pub mod call;
 pub mod errors;
 pub mod evaluate;
+pub mod explain;
 pub mod matching;
 pub mod policy;
 pub mod providers;
@@ -50,6 +51,10 @@ pub const DECISION_FORMAT: &str = "ironpost-decision/1";
 pub const DECISION_FORMAT_2: &str = "ironpost-decision/2";
 /// The format tag of the sampling audit record.
 pub const AUDIT_FORMAT: &str = "ironpost-audit/1";
+/// The format tag of the policy validation summary record.
+pub const POLICY_SUMMARY_FORMAT: &str = "ironpost-policy-summary/1";
+/// The format tag of the read-only call explanation record.
+pub const EXPLAIN_FORMAT: &str = "ironpost-explain/1";
 
 /// The default System One decision model when a policy judgment block omits model under PC-35.
 pub const DEFAULT_JUDGE_MODEL: &str = "jev-1.14.0";
@@ -108,6 +113,7 @@ pub use errors::{
     CallerError, LogAppendError, LogCorruptionError, LogReadError, MalformedCall, PolicyError,
 };
 pub use evaluate::{evaluate, evaluate_with_transport};
+pub use explain::{explain, format_explain_pretty, validate_policy_summary};
 pub use matching::normpath;
 pub use policy::{load_policy, ArgCondition, Judgment, Match, Matcher, Policy, Rule, Substitute};
 pub use providers::{

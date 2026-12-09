@@ -257,7 +257,7 @@ fn parse_class(pattern: &[char]) -> Option<(bool, Vec<ClassItem>, &[char])> {
     Some((negated, items, &pattern[index + 1..]))
 }
 
-fn match_text(matcher: &Matcher, value: &str) -> bool {
+pub(crate) fn match_text(matcher: &Matcher, value: &str) -> bool {
     match matcher {
         Matcher::Exact(pattern) => value == pattern,
         Matcher::Prefix(pattern) => value.starts_with(pattern.as_str()),
