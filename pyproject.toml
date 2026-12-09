@@ -28,4 +28,4 @@ manifest-path = "bindings/Cargo.toml"
 module-name = "ironpost._ironpost"
 python-source = "python"
 features = ["extension-module"]
-exclude = ["tests/fixtures/**", ".github/**", "book/**", "crates/**", "docs/assets/*-dark.svg", "docs/assets/*-light.svg", "docs/assets/social-card.*", "install.sh"]
+exclude = ["tests/fixtures/**", ".github/**", ".claude-plugin/**", ".codex-plugin/**", ".cursor-plugin/**", "book/**", "crates/**", "deny.toml", "CODE_OF_CONDUCT.md", "docs/assets/*-dark.svg", "docs/assets/*-light.svg", "docs/assets/social-card.*", "docs/media/**", "install.ps1", "install.sh", "packaging/**", "playground/**", "scripts/**", "skills/**"]
