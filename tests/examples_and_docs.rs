@@ -969,4 +969,149 @@ fn pc40_contract_docs_index_examples_index_and_handbook_are_clean() {
     assert_clean_prose(&contract_path, pc42_section);
     assert_sanitized(&contract_path, pc42_section);
     assert!(pc42_section.contains("Obligation PC-42"));
+
+    let (_, pc43_section) = contract
+        .split_once(
+            "## MCP server, multi-client AI plugins, agent skill, and standalone hook recipes amendment",
+        )
+        .expect("PC-43 section present");
+    assert_clean_prose(&contract_path, pc43_section);
+    assert_sanitized(&contract_path, pc43_section);
+    assert!(pc43_section.contains("Obligation PC-43"));
+}
+
+#[test]
+fn pc43_claude_code_hook_plugins_and_skill_work_offline() {
+    let hook = repo_root().join("examples/hooks/claude_code_pretooluse.py");
+    let loop_ex = repo_root().join("examples/hooks/python_tool_loop.py");
+    assert_sanitized(&hook, &std::fs::read_to_string(&hook).unwrap());
+    assert_sanitized(&loop_ex, &std::fs::read_to_string(&loop_ex).unwrap());
+
+    let policy = repo_root().join("examples/policies/coding_agent_policy.json");
+    let bin = env!("CARGO_BIN_EXE_ironpost");
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir =
+        std::env::temp_dir().join(format!("ironpost-hook-test-{}-{nanos}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let log_path = dir.join("hook-audit.jsonl");
+
+    let run_hook = |stdin_json: &str| -> Value {
+        use std::io::Write;
+        use std::process::Stdio;
+        let mut child = Command::new(find_python())
+            .arg(&hook)
+            .args([
+                "--policy",
+                &policy.display().to_string(),
+                "--log",
+                &log_path.display().to_string(),
+                "--ironpost-bin",
+                bin,
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .as_mut()
+            .unwrap()
+            .write_all(stdin_json.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert!(
+            out.status.success(),
+            "hook exited {:?}: {}",
+            out.status.code(),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        strict_parse(&String::from_utf8_lossy(&out.stdout)).unwrap()
+    };
+
+    // 1. Bash rm -rf -> deny
+    let bash_deny = run_hook(r#"{"tool_name":"Bash","tool_input":{"command":"rm -rf /work/tmp"}}"#);
+    assert_eq!(
+        bash_deny
+            .get("hookSpecificOutput")
+            .and_then(|h| h.get("permissionDecision"))
+            .and_then(Value::as_str),
+        Some("deny")
+    );
+
+    // 2. Read /work/README.md -> allow
+    let read_allow =
+        run_hook(r#"{"tool_name":"Read","tool_input":{"file_path":"/work/README.md"}}"#);
+    assert_eq!(
+        read_allow
+            .get("hookSpecificOutput")
+            .and_then(|h| h.get("permissionDecision"))
+            .and_then(Value::as_str),
+        Some("allow")
+    );
+
+    // 3. Write /work/out/report.txt -> allow with updatedInput rewriting file_path to staging
+    let write_rewrite = run_hook(
+        r#"{"tool_name":"Write","tool_input":{"file_path":"/work/out/report.txt","content":"hi"}}"#,
+    );
+    let hso = write_rewrite.get("hookSpecificOutput").unwrap();
+    assert_eq!(
+        hso.get("permissionDecision").and_then(Value::as_str),
+        Some("allow")
+    );
+    assert_eq!(
+        hso.get("updatedInput")
+            .and_then(|u| u.get("file_path"))
+            .and_then(Value::as_str),
+        Some("/work/staging/out.txt")
+    );
+
+    // 4. WebFetch -> deny (default deny)
+    let web_deny =
+        run_hook(r#"{"tool_name":"WebFetch","tool_input":{"url":"https://example.test/"}}"#);
+    assert_eq!(
+        web_deny
+            .get("hookSpecificOutput")
+            .and_then(|h| h.get("permissionDecision"))
+            .and_then(Value::as_str),
+        Some("deny")
+    );
+
+    // 5. Malformed stdin JSON -> fail-closed deny
+    let bad_stdin = run_hook(r#"{"tool_name":"Read","tool_name":"Write"}"#);
+    assert_eq!(
+        bad_stdin
+            .get("hookSpecificOutput")
+            .and_then(|h| h.get("permissionDecision"))
+            .and_then(Value::as_str),
+        Some("deny")
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+
+    for rel in [
+        ".claude-plugin/plugin.json",
+        ".claude-plugin/marketplace.json",
+        ".codex-plugin/plugin.json",
+        ".cursor-plugin/plugin.json",
+        ".cursor-plugin/marketplace.json",
+    ] {
+        let p = repo_root().join(rel);
+        let raw = std::fs::read_to_string(&p).unwrap_or_else(|_| panic!("{rel} exists"));
+        assert_sanitized(&p, &raw);
+        let parsed = strict_parse(&raw).unwrap_or_else(|_| panic!("{rel} strict JSON failed"));
+        assert!(parsed.as_object().is_some());
+    }
+    let skill_path = repo_root().join("skills/ironpost/SKILL.md");
+    let skill = std::fs::read_to_string(&skill_path).unwrap();
+    assert_sanitized(&skill_path, &skill);
+    assert!(skill.starts_with("---\nname: ironpost\ndescription: "));
+    assert!(!skill.contains('\u{2014}') && !skill.contains('\u{2013}'));
+    assert!(repo_root().join("docs/media/icon.png").is_file());
+    assert!(repo_root().join("docs/media/icon.svg").is_file());
+    assert!(repo_root().join(".codexignore").is_file());
+    assert!(repo_root().join("requirements.lock").is_file());
 }

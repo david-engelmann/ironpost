@@ -44,8 +44,7 @@ Deny-by-default `ironpost-policy/1` template blocking destructive shell commands
 Standard-library Python adapter connecting `ironpost check --judge` to TypeSafe, Google, OpenAI, Perplexity, or Cloudflare decision endpoints.
 
 ```sh
-TYPESAFE_API_KEY='SYNTHETIC-TEST-VALUE-key' \
-  ironpost check \
+ironpost check \
   --policy examples/policies/coding_agent_policy.json \
   --log audit.jsonl \
   --judge "python3 examples/decision_judge.py --provider typesafe" \

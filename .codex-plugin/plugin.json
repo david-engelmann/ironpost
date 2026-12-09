@@ -1,0 +1,39 @@
+{
+  "name": "ironpost",
+  "version": "0.3.0",
+  "description": "Local tool-call firewall that evaluates proposed shell, file, and network calls against deny-first policies, refers gray-zone calls to System One models, and logs every decision.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/ironpost/",
+  "repository": "https://github.com/david-engelmann/ironpost",
+  "license": "MIT",
+  "keywords": ["agents", "firewall", "policy", "security", "mcp"],
+  "skills": "./skills/",
+  "mcpServers": {
+    "ironpost": {
+      "command": "ironpost",
+      "args": ["mcp"]
+    }
+  },
+  "interface": {
+    "displayName": "ironpost",
+    "shortDescription": "Deny-first tool-call firewall, policy linter, and audit log verifier",
+    "longDescription": "Local tool-call firewall that evaluates proposed shell, file, and network calls against deny-first policies, refers gray-zone calls to System One models, and logs every decision.",
+    "developerName": "david-engelmann",
+    "category": "Security",
+    "capabilities": ["Read"],
+    "websiteURL": "https://david-engelmann.github.io/ironpost/",
+    "privacyPolicyURL": "https://david-engelmann.github.io/ironpost/privacy.html",
+    "termsOfServiceURL": "https://david-engelmann.github.io/ironpost/privacy.html#terms-of-use",
+    "defaultPrompt": [
+      "Validate this ironpost policy for path traversal guards",
+      "Explain why ironpost denied or rewrote this proposed tool call",
+      "Audit the JSONL decision log for highest-risk allowed calls"
+    ],
+    "composerIcon": "./docs/media/icon.png",
+    "logo": "./docs/media/icon.png",
+    "screenshots": ["./docs/assets/social-card.png"]
+  }
+}

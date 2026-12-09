@@ -101,8 +101,7 @@ Ironpost ships pure deterministic provider wire codecs in its `providers` module
 | Cloudflare | `@cf/cloudflare/clef`, `@cf/cloudflare/clef-flash`, `clef`, `clef-flash` | `CLOUDFLARE_API_TOKEN` (with `CLOUDFLARE_ACCOUNT_ID`) or `DECISION_API_KEY` |
 
 ```sh
-TYPESAFE_API_KEY='SYNTHETIC-TEST-VALUE-key' \
-  ironpost check \
+ironpost check \
   --policy examples/policies/coding_agent_policy.json \
   --log audit.jsonl \
   --judge "python3 examples/decision_judge.py --provider typesafe" \

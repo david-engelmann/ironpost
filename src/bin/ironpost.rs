@@ -21,13 +21,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use ironpost::{
     append_decision, audit_log, canonical, evaluate, evaluate_with_transport, explain,
-    format_explain_pretty, load_policy, read_log, strict_parse, validate_policy_summary,
-    CallerError, LogReadError, Policy, SubprocessTransport, Value,
+    format_explain_pretty, format_mcp_config, load_policy, read_log, serve_stdio, strict_parse,
+    validate_policy_summary, CallerError, LogReadError, Policy, SubprocessTransport, Value,
 };
 
 const MAIN_USAGE: &str =
-    "usage: ironpost [-h] [-V] {check,log,audit,validate,explain,completions} ...";
+    "usage: ironpost [-h] [-V] {check,log,audit,validate,explain,mcp,mcp-config,completions} ...";
 const COMPLETIONS_USAGE: &str = "usage: ironpost completions [-h] {bash,zsh,fish,powershell}";
+const MCP_USAGE: &str = "usage: ironpost mcp [-h]";
+const MCP_CONFIG_USAGE: &str =
+    "usage: ironpost mcp-config [-h] [{claude-code,claude-desktop,codex,cursor}]";
 const CHECK_USAGE: &str =
     "usage: ironpost check [-h] --policy POLICY --log LOG [--judge COMMAND] [call]";
 const LOG_USAGE: &str = "usage: ironpost log [-h] --log LOG";
@@ -748,18 +751,73 @@ fn print_raw(text: &str) -> std::io::Result<()> {
 fn completions_script(shell: &str) -> Option<&'static str> {
     match shell {
         "bash" => Some(
-            "_ironpost_completions() {\n    local cur prev\n    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n    if [[ ${COMP_CWORD} -eq 1 ]]; then\n        COMPREPLY=( $(compgen -W \"check log audit validate explain mcp completions -h --help -V --version\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"completions\" ]]; then\n        COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"${cur}\") )\n        return 0\n    fi\n    COMPREPLY=( $(compgen -W \"check log audit validate explain mcp completions -h --help -V --version\" -- \"${cur}\") )\n}\ncomplete -F _ironpost_completions ironpost\n",
+            "_ironpost_completions() {\n    local cur prev\n    cur=\"${COMP_WORDS[COMP_CWORD]}\"\n    prev=\"${COMP_WORDS[COMP_CWORD-1]}\"\n    if [[ ${COMP_CWORD} -eq 1 ]]; then\n        COMPREPLY=( $(compgen -W \"check log audit validate explain mcp mcp-config completions -h --help -V --version\" -- \"${cur}\") )\n        return 0\n    fi\n    if [[ \"${prev}\" == \"completions\" ]]; then\n        COMPREPLY=( $(compgen -W \"bash zsh fish powershell\" -- \"${cur}\") )\n        return 0\n    fi\n    COMPREPLY=( $(compgen -W \"check log audit validate explain mcp mcp-config completions -h --help -V --version\" -- \"${cur}\") )\n}\ncomplete -F _ironpost_completions ironpost\n",
         ),
         "zsh" => Some(
-            "#compdef ironpost\n_ironpost() {\n    local -a subcommands\n    subcommands=('check' 'log' 'audit' 'validate' 'explain' 'mcp' 'completions')\n    if (( CURRENT == 2 )); then\n        _describe 'command' subcommands\n    elif [[ ${words[2]} == completions ]]; then\n        compadd bash zsh fish powershell\n    else\n        _files\n    fi\n}\ncompdef _ironpost ironpost\n",
+            "#compdef ironpost\n_ironpost() {\n    local -a subcommands\n    subcommands=('check' 'log' 'audit' 'validate' 'explain' 'mcp' 'mcp-config' 'completions')\n    if (( CURRENT == 2 )); then\n        _describe 'command' subcommands\n    elif [[ ${words[2]} == completions ]]; then\n        compadd bash zsh fish powershell\n    else\n        _files\n    fi\n}\ncompdef _ironpost ironpost\n",
         ),
         "fish" => Some(
-            "complete -c ironpost -n '__fish_use_subcommand' -a 'check'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'log'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'audit'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'validate'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'explain'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'mcp'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'completions'\ncomplete -c ironpost -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell'\n",
+            "complete -c ironpost -n '__fish_use_subcommand' -a 'check'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'log'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'audit'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'validate'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'explain'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'mcp'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'mcp-config'\ncomplete -c ironpost -n '__fish_use_subcommand' -a 'completions'\ncomplete -c ironpost -n '__fish_seen_subcommand_from completions' -a 'bash zsh fish powershell'\n",
         ),
         "powershell" => Some(
-            "Register-ArgumentCompleter -Native -CommandName ironpost -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $items = @('check', 'log', 'audit', 'validate', 'explain', 'mcp', 'completions', '-h', '--help', '-V', '--version', 'bash', 'zsh', 'fish', 'powershell')\n    $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
+            "Register-ArgumentCompleter -Native -CommandName ironpost -ScriptBlock {\n    param($wordToComplete, $commandAst, $cursorPosition)\n    $items = @('check', 'log', 'audit', 'validate', 'explain', 'mcp', 'mcp-config', 'completions', '-h', '--help', '-V', '--version', 'bash', 'zsh', 'fish', 'powershell')\n    $items | Where-Object { $_ -like \"$wordToComplete*\" } | ForEach-Object {\n        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)\n    }\n}\n",
         ),
         _ => None,
+    }
+}
+
+fn run_mcp(rest: &[OsString]) -> i32 {
+    for tok in rest {
+        let s = tok.to_string_lossy();
+        if s == "-h" || s == "--help" {
+            if print_line(MCP_USAGE).is_err() {
+                fail("the help text could not be printed");
+                return 2;
+            }
+            return 0;
+        }
+    }
+    if let Some(extra) = rest.first() {
+        return arg_error(MCP_USAGE, &unrecognized_arguments(&extra.to_string_lossy()));
+    }
+    let stdin = std::io::stdin();
+    let stdout = std::io::stdout();
+    match serve_stdio(stdin.lock(), stdout.lock()) {
+        Ok(code) => code,
+        Err(detail) => {
+            fail(&detail);
+            2
+        }
+    }
+}
+
+fn run_mcp_config(rest: &[OsString]) -> i32 {
+    for tok in rest {
+        let s = tok.to_string_lossy();
+        if s == "-h" || s == "--help" {
+            if print_line(MCP_CONFIG_USAGE).is_err() {
+                fail("the help text could not be printed");
+                return 2;
+            }
+            return 0;
+        }
+    }
+    if rest.len() > 1 {
+        return arg_error(
+            MCP_CONFIG_USAGE,
+            &unrecognized_arguments(&rest[1].to_string_lossy()),
+        );
+    }
+    let client = rest.first().map(|s| s.to_string_lossy().into_owned());
+    match format_mcp_config(client.as_deref()) {
+        Ok(cfg) => {
+            if print_line(&cfg).is_err() {
+                fail("the mcp configuration could not be printed");
+                return 2;
+            }
+            0
+        }
+        Err(detail) => arg_error(MCP_CONFIG_USAGE, &detail),
     }
 }
 
@@ -886,6 +944,8 @@ fn run() -> i32 {
                 }
             }
         }
+        "mcp" => run_mcp(&args[1..]),
+        "mcp-config" => run_mcp_config(&args[1..]),
         "completions" => run_completions(&args[1..]),
         _ => arg_error(MAIN_USAGE, &format!("invalid choice: {first}")),
     }

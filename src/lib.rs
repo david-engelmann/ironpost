@@ -33,6 +33,7 @@ pub mod errors;
 pub mod evaluate;
 pub mod explain;
 pub mod matching;
+pub mod mcp;
 pub mod policy;
 pub mod providers;
 pub mod reader;
@@ -115,6 +116,7 @@ pub use errors::{
 pub use evaluate::{evaluate, evaluate_with_transport};
 pub use explain::{explain, format_explain_pretty, validate_policy_summary};
 pub use matching::normpath;
+pub use mcp::{format_mcp_config, handle_mcp_line, serve_stdio, MAX_MCP_LINE_BYTES};
 pub use policy::{load_policy, ArgCondition, Judgment, Match, Matcher, Policy, Rule, Substitute};
 pub use providers::{
     cloudflare_endpoint, cloudflare_route_model, detect_provider, format_provider_request,

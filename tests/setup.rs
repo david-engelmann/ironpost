@@ -359,10 +359,10 @@ fn ci_carries_the_fleet_credential_hygiene() {
             "the checkout step at line {index} carries no persist-credentials false"
         );
     }
-    // Mechanical consequence of obligation PC-41 adding the cargo-deny supply-chain job to ci.yml.
+    // Mechanical consequence of obligation PC-43 adding the plugin-scan job to ci.yml.
     assert_eq!(
-        checkout_steps, 3,
-        "the workflow carries three checkout steps and the pin read {checkout_steps}"
+        checkout_steps, 4,
+        "the workflow carries four checkout steps and the pin read {checkout_steps}"
     );
     assert!(!text.contains("write-all"));
     assert!(!text.contains("contents: write"));
@@ -1442,8 +1442,8 @@ fn readme_status_names_the_highest_pc_obligation() {
             }
         }
     }
-    // Mechanical consequence of obligation PC-42 adding validate and explain summary obligations.
-    assert_eq!(highest, 42);
+    // Mechanical consequence of obligation PC-43 adding MCP server, plugin, and hook recipe obligations.
+    assert_eq!(highest, 43);
     let readme = read("README.md");
     assert!(status_section(&readme).contains(&format!("PC-{highest}")));
 }
