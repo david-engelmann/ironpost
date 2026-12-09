@@ -1442,8 +1442,8 @@ fn readme_status_names_the_highest_pc_obligation() {
             }
         }
     }
-    // Mechanical consequence of obligation PC-43 adding MCP server, plugin, and hook recipe obligations.
-    assert_eq!(highest, 43);
+    // Mechanical consequence of obligation PC-44 adding wasm32 library support and browser playground.
+    assert_eq!(highest, 44);
     let readme = read("README.md");
     assert!(status_section(&readme).contains(&format!("PC-{highest}")));
 }
@@ -1833,12 +1833,20 @@ fn pc40_zero_legacy_working_names_stand_anywhere_in_tracked_tree() {
                 .replace('\\', "/");
             if matches!(
                 rel.as_str(),
-                ".git" | "target" | ".pytest_cache" | ".venv" | ".venv-binding"
+                ".git"
+                    | "target"
+                    | ".pytest_cache"
+                    | ".venv"
+                    | ".venv-binding"
+                    | "playground/target"
+                    | "playground/pkg"
             ) || rel.ends_with(".png")
                 || rel.contains("__pycache__")
                 || rel.ends_with(".so")
                 || rel.ends_with(".pyd")
                 || rel.ends_with(".dll")
+                || rel.ends_with(".wasm")
+                || rel.ends_with(".gif")
             {
                 continue;
             }
@@ -1970,4 +1978,35 @@ fn pc41_homebrew_formula_renderer_install_ps1_and_bench() {
     let bench_src = read("examples/bench.rs");
     assert!(bench_src.contains("strict_parse") && bench_src.contains("normpath"));
     assert!(root().join("packaging/homebrew/ironpost.rb").is_file());
+}
+
+#[test]
+fn pc44_wasm_playground_and_docs_workflow() {
+    let cargo = read("Cargo.toml");
+    assert!(cargo.contains("[target.'cfg(not(target_arch = \"wasm32\"))'.dependencies]"));
+
+    let pg_cargo = read("playground/Cargo.toml");
+    assert!(pg_cargo.contains("publish = false"));
+    assert!(pg_cargo.contains("crate-type = [\"cdylib\", \"rlib\"]"));
+
+    let pg_lib = read("playground/src/lib.rs");
+    assert!(pg_lib.contains("validate_policy_json"));
+    assert!(pg_lib.contains("evaluate_playground"));
+    assert!(pg_lib.contains("canonical_and_digest_json"));
+
+    let pg_html = read("playground/web/index.html");
+    assert!(pg_html.contains("./ironpost_playground.js"));
+    assert!(!pg_html.contains("https://cdn."));
+    assert!(!pg_html.contains("http://cdn."));
+    assert!(!pg_html.contains('\u{2014}') && !pg_html.contains('\u{2013}'));
+
+    let docs_wf = read(".github/workflows/docs.yml");
+    assert!(docs_wf.contains("wasm32-unknown-unknown"));
+    assert!(docs_wf.contains(
+        "c539d91ccab2591a7e975bcf82c82e1911b03335c80aa83d67ad25ed2ad06539  wasm-pack.tar.gz"
+    ));
+    assert!(
+        docs_wf.contains("wasm-pack build playground --target web --out-dir target/pkg --no-opt")
+    );
+    assert!(docs_wf.contains("target/mdbook/playground"));
 }
