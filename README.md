@@ -274,7 +274,7 @@ deny {'type': 'rule', 'rule': 'deny-rm'}
 Ironpost defaults `judgment.model` to `jev-1.14.0` when omitted and ships pure deterministic provider wire codecs in its `providers` module and the Python binding across five System One decision model families, TypeSafe (`jev-1.14.0`, `jev-1.13.0`), Google (`gemini-decision-1`), OpenAI (`gpt-6-luna`, `gpt-oss-safeguard-120b`, `gpt-oss-safeguard-20b`), Perplexity (`pplx-decider-v1.3`, `pplx-decider-latest`, `pplx-decider-flash-v1.3`, `pplx-decider-flash-latest`), and Cloudflare (`@cf/cloudflare/clef`, `@cf/cloudflare/clef-flash`, `clef`, `clef-flash`). The standalone standard-library helper `examples/decision_judge.py` reads the provider API key from the environment (such as `TYPESAFE_API_KEY`, `GEMINI_API_KEY`, or `DECISION_API_KEY`) and connects `--judge` to the HTTPS endpoint matching `judgment.model` while keeping the core library free of network and credential dependencies. File rules also accept an optional `path2` matcher (`exact`, `prefix`, or `glob`) to guard raw and lexically normalized destination paths on `move` calls.
 
 ```
-TYPESAFE_API_KEY='SYNTHETIC-TEST-VALUE-key' ironpost check --policy judge-policy.json --log audit.jsonl --judge "python3 examples/decision_judge.py --provider typesafe" call-judge.json
+ironpost check --policy judge-policy.json --log audit.jsonl --judge "python3 examples/decision_judge.py --provider typesafe" call-judge.json
 ```
 
 ### Optional composition

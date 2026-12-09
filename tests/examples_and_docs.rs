@@ -1112,4 +1112,6 @@ fn pc43_claude_code_hook_plugins_and_skill_work_offline() {
     assert!(!skill.contains('\u{2014}') && !skill.contains('\u{2013}'));
     assert!(repo_root().join("docs/media/icon.png").is_file());
     assert!(repo_root().join("docs/media/icon.svg").is_file());
+    assert!(repo_root().join(".codexignore").is_file());
+    assert!(repo_root().join("requirements.lock").is_file());
 }
