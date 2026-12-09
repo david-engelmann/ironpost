@@ -359,9 +359,10 @@ fn ci_carries_the_fleet_credential_hygiene() {
             "the checkout step at line {index} carries no persist-credentials false"
         );
     }
+    // Mechanical consequence of obligation PC-41 adding the cargo-deny supply-chain job to ci.yml.
     assert_eq!(
-        checkout_steps, 2,
-        "the workflow carries two checkout steps and the pin read {checkout_steps}"
+        checkout_steps, 3,
+        "the workflow carries three checkout steps and the pin read {checkout_steps}"
     );
     assert!(!text.contains("write-all"));
     assert!(!text.contains("contents: write"));
@@ -1313,12 +1314,15 @@ fn pc37_release_workflow_carries_the_fleet_credential_hygiene() {
                 .ends_with(": write")
         })
         .collect();
+    // Mechanical consequence of obligation PC-41 adding build provenance attestations to release.yml.
     assert_eq!(
         write_lines,
         vec![
             "      id-token: write",
             "      id-token: write",
-            "      contents: write"
+            "      contents: write",
+            "      attestations: write",
+            "      id-token: write",
         ]
     );
 
@@ -1351,6 +1355,7 @@ fn pc37_release_workflow_carries_the_fleet_credential_hygiene() {
                     "x86_64-unknown-linux-gnu",
                     "aarch64-unknown-linux-gnu",
                     "aarch64-apple-darwin",
+                    "x86_64-apple-darwin",
                     "x86_64-pc-windows-msvc",
                 ] {
                     assert!(body.contains(triple), "missing {triple}");
@@ -1379,7 +1384,12 @@ fn pc37_release_workflow_carries_the_fleet_credential_hygiene() {
                 assert!(header.lines().any(|l| l == "    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.tag != '')"));
                 if name == "github-release" {
                     assert!(header.lines().any(|l| l == "      contents: write"));
-                    assert!(!body.contains("id-token: write"));
+                    // Mechanical consequence of obligation PC-41 adding attestations: write + id-token: write for actions/attest-build-provenance.
+                    assert!(header.lines().any(|l| l == "      attestations: write"));
+                    assert!(header.lines().any(|l| l == "      id-token: write"));
+                    assert!(body.contains(
+                        "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8"
+                    ));
                     assert!(body.contains("release-assets/SHA256SUMS.txt"));
                     assert!(body.contains("tr -d '\\r'"));
                     assert!(rel_text.contains("newline=\"\\n\""));
@@ -1432,7 +1442,8 @@ fn readme_status_names_the_highest_pc_obligation() {
             }
         }
     }
-    assert_eq!(highest, 40);
+    // Mechanical consequence of obligation PC-41 adding supply-chain, installers, and benchmark obligations.
+    assert_eq!(highest, 41);
     let readme = read("README.md");
     assert!(status_section(&readme).contains(&format!("PC-{highest}")));
 }
@@ -1855,4 +1866,108 @@ fn pc40_zero_legacy_working_names_stand_anywhere_in_tracked_tree() {
         concat!("port", "cullis"),
         concat!("dead", "bolt"),
     );
+}
+
+#[test]
+fn pc41_supply_chain_configs_and_node24_workflows() {
+    let deny = read("deny.toml");
+    assert!(deny.contains("yanked = \"deny\""));
+    assert!(deny.contains("\"MIT\""));
+    assert!(deny.contains("\"Apache-2.0\""));
+    assert!(deny.contains("unknown-registry = \"deny\""));
+    assert!(deny.contains("unknown-git = \"deny\""));
+
+    let gitattributes = read(".gitattributes");
+    assert!(gitattributes.contains("* text=auto eol=lf"));
+
+    let dependabot = read(".github/dependabot.yml");
+    assert!(dependabot.contains("package-ecosystem: cargo"));
+    assert!(dependabot.contains("package-ecosystem: github-actions"));
+
+    let coc = read("CODE_OF_CONDUCT.md");
+    assert!(coc.contains("Contributor Covenant, version 2.1"));
+    assert!(coc.contains("https://github.com/david-engelmann/ironpost/security/advisories/new"));
+
+    let ci = read(".github/workflows/ci.yml");
+    assert!(ci.contains("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"));
+    assert!(ci.contains("actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"));
+    assert!(ci.contains("EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa"));
+    assert!(ci.contains("cargo doc --locked --no-deps"));
+
+    let port = read(".github/workflows/portability.yml");
+    assert!(port.contains("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"));
+    assert!(port.contains("actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"));
+
+    let docs = read(".github/workflows/docs.yml");
+    assert!(docs.contains("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"));
+    assert!(docs.contains("actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9"));
+    assert!(docs.contains("actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346"));
+
+    let rel = read(".github/workflows/release.yml");
+    assert!(rel.contains("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"));
+    assert!(rel.contains("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"));
+    assert!(rel.contains("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"));
+    assert!(rel.contains("timeout-minutes: 30"));
+}
+
+#[cfg(unix)]
+#[test]
+fn pc41_homebrew_formula_renderer_install_ps1_and_bench() {
+    let dir = temp_dir("pc41-homebrew");
+    let sums = dir.join("SHA256SUMS.txt");
+    let mut contents = String::new();
+    for (idx, target) in [
+        "aarch64-apple-darwin",
+        "x86_64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-unknown-linux-gnu",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let digest = format!("{:064x}", idx + 1);
+        contents.push_str(&format!("{digest}  ironpost-v0.4.0-{target}.tar.gz\r\n"));
+    }
+    std::fs::write(&sums, contents).unwrap();
+
+    let script = root().join("packaging/homebrew/render-formula.sh");
+    let out = Command::new("bash")
+        .arg(&script)
+        .args(["v0.4.0", &sums.display().to_string()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let formula = String::from_utf8_lossy(&out.stdout);
+    assert!(formula.contains("class Ironpost < Formula"));
+    assert!(formula.contains("version \"0.4.0\""));
+    assert!(formula.contains("ironpost-v0.4.0-aarch64-apple-darwin.tar.gz"));
+    assert!(formula.contains("ironpost-v0.4.0-x86_64-apple-darwin.tar.gz"));
+    assert!(formula.contains(&format!("{:064x}", 1)));
+    assert!(formula.contains(&format!("{:064x}", 4)));
+
+    // Missing archive digest must fail loudly instead of emitting an empty sha256.
+    let broken_sums = dir.join("BROKEN.txt");
+    std::fs::write(&broken_sums, "abc  unrelated.tar.gz\n").unwrap();
+    let bad = Command::new("bash")
+        .arg(&script)
+        .args(["v0.4.0", &broken_sums.display().to_string()])
+        .output()
+        .unwrap();
+    assert!(!bad.status.success());
+
+    let install_sh = read("install.sh");
+    assert!(install_sh.contains("x86_64") && install_sh.contains("aarch64"));
+
+    let install_ps1 = read("install.ps1");
+    assert!(install_ps1.contains("SHA256SUMS.txt"));
+    assert!(install_ps1.contains("Get-FileHash"));
+    assert!(install_ps1.contains("SHA-256 mismatch"));
+
+    let bench_src = read("examples/bench.rs");
+    assert!(bench_src.contains("strict_parse") && bench_src.contains("normpath"));
+    assert!(root().join("packaging/homebrew/ironpost.rb").is_file());
 }
