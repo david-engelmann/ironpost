@@ -1,7 +1,7 @@
 {
   "name": "ironpost",
   "displayName": "ironpost",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local tool-call firewall that evaluates proposed shell, file, and network calls against deny-first policies, refers gray-zone calls to System One models, and logs every decision.",
   "author": {
     "name": "david-engelmann"

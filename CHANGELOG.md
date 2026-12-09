@@ -2,6 +2,14 @@
 
 All notable changes to ironpost are recorded in this file.
 
+## 0.4.0 on 2026-12-09
+
+- Hardened supply-chain hygiene with `deny.toml`, Dependabot, `CODE_OF_CONDUCT.md`, Node-24 SHA-pinned workflows across all four GitHub Actions definitions, dual-architecture macOS release builds with provenance attestations, SHA-256 verifying `install.ps1` and Homebrew formula tooling, and deterministic benchmarks under `examples/bench.rs` (`PC-41`).
+- Added deterministic policy validation summaries and read-only call explanation (`ironpost validate`, `ironpost explain`, library `validate_policy_summary` / `explain`, and Python binding parity) surfacing shadowed permissive rules, missing traversal guards, and path normalization without writing to audit logs (`PC-42`).
+- Added local stdio MCP server (`ironpost mcp`, with read-only `validate_policy`, `explain_call`, `verify_log`, and `audit_log` plus logged `check_call`), `ironpost mcp-config` generator, Agent Skill (`skills/ironpost/SKILL.md`), multi-client plugin manifests for Claude Code, Codex, and Cursor passing Hashgraph Online `plugin-scan` at `100/100`, and standalone harness hook recipes (`examples/hooks/`) (`PC-43`).
+- Enabled `wasm32-unknown-unknown` library compilation alongside an unpublished zero-server WebAssembly browser playground (`playground/`) staged cleanly alongside the GitHub Pages handbook (`PC-44`).
+- Shipped deterministic brand visual assets and a real CLI terminal recording (`scripts/media/render_assets.py`, `docs/media/demo.gif`, `docs/media/social-card-dark.png`), an editorial storefront `README.md`, and the 12-chapter `mdBook` operator handbook (`PC-45`).
+
 ## 0.3.0 on 2026-12-03
 
 - The project is renamed to ironpost throughout, covering the crate, the binding crate, the binary, the Python package and its native module, and the call, policy, decision, and audit format tags. A call carrying an earlier format tag is denied as malformed, an audit log written under the earlier tags is refused as corrupt, and call digests recorded before the rename differ from the digests this build computes, because the format tag is part of every hashed call. This is deliberate, and no compatibility path is kept. The release entries below are written with the current names, and the releases they describe shipped the identifiers that were current when they were cut.

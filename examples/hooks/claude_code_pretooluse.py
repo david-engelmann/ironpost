@@ -229,8 +229,18 @@ def main() -> int:
     args = parser.parse_args()
 
     Path(args.log).parent.mkdir(parents=True, exist_ok=True)
+    try:
+        raw_stdin = sys.stdin.buffer.read().decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        print(
+            json.dumps(
+                hook_output("deny", f"ironpost hook refused non-UTF-8 payload: {exc}"),
+                separators=(",", ":"),
+            )
+        )
+        return 0
     response = evaluate_hook(
-        sys.stdin.read(),
+        raw_stdin,
         args.policy,
         args.log,
         args.ironpost_bin,

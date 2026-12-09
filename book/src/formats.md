@@ -1,4 +1,4 @@
-# Wire Formats and CLI Reference
+# Wire Formats and Schema
 
 ## Permanent wire format identifiers
 
@@ -11,16 +11,7 @@ Ironpost preserves the `ironpost-*` wire format tags permanently so policies, ca
 | Rule or default decision | `ironpost-decision/1` | Deterministic decision record with canonical `sha256` `call_digest` |
 | Judged decision | `ironpost-decision/2` | Model-referred decision adding `model`, `probabilities`, `risk_score`, and `request_digest` |
 | Audit sample report | `ironpost-audit/1` | Line counts and highest-risk allowed referrals returned by `ironpost audit` |
+| Policy validation summary | `ironpost-policy-summary/1` | Deterministic rule counts and authoring lint warnings from `validate` |
+| Dry-run explanation | `ironpost-explain/1` | Read-only winning stage, normalized fields, and shadowed rules from `explain` |
 
-## CLI subcommands and exit codes
-
-```sh
-ironpost --version
-ironpost completions <bash|zsh|fish|powershell>
-ironpost check --policy <policy.json> --log <audit.jsonl> [--judge <cmd>] <call.json>
-ironpost log --log <audit.jsonl>
-ironpost audit --log <audit.jsonl> --sample <n>
-```
-
-- `check` exits `0` on `allow` or `rewrite`, `1` on `deny` or `escalate`, and `2` on caller usage, unparseable call JSON, or audit write failure.
-- In Python, `ironpost` exports `IronpostError` and its subclasses `CallerError`, `LogAppendError`, and `LogCorruptionError` for structured error handling.
+See the [CLI Reference](./cli-reference.md) for all subcommand flags and exit status codes (`0`, `1`, `2`), and use `IronpostError` (`CallerError`, `LogAppendError`, `LogCorruptionError`) for structured error handling in Python.

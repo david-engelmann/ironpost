@@ -1,6 +1,6 @@
 {
   "name": "ironpost",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Local tool-call firewall that evaluates proposed shell, file, and network calls against deny-first policies, refers gray-zone calls to System One models, and logs every decision.",
   "author": {
     "name": "david-engelmann",
@@ -25,8 +25,8 @@
     "category": "Security",
     "capabilities": ["Read"],
     "websiteURL": "https://david-engelmann.github.io/ironpost/",
-    "privacyPolicyURL": "https://david-engelmann.github.io/ironpost/privacy.html",
-    "termsOfServiceURL": "https://david-engelmann.github.io/ironpost/privacy.html#terms-of-use",
+    "privacyPolicyURL": "https://david-engelmann.github.io/ironpost/security.html#privacy-notice",
+    "termsOfServiceURL": "https://david-engelmann.github.io/ironpost/security.html#terms-of-use",
     "defaultPrompt": [
       "Validate this ironpost policy for path traversal guards",
       "Explain why ironpost denied or rewrote this proposed tool call",

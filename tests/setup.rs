@@ -1220,15 +1220,14 @@ fn checkout_steps_all_disable_credentials(workflow_text: &str) -> usize {
     count
 }
 
-// Mechanical consequence of obligation PC-40 advancing ironpost to version 0.3.0
-// and adopting OIDC trusted publishing and SHA256SUMS.txt in release.yml.
+// Mechanical consequence of obligation PC-45 advancing ironpost to version 0.4.0.
 #[test]
 fn pc37_release_packaging_metadata_and_version_parity() {
-    assert_eq!(env!("CARGO_PKG_VERSION"), "0.3.0");
+    assert_eq!(env!("CARGO_PKG_VERSION"), "0.4.0");
     let cargo_toml = read("Cargo.toml");
     for required in [
         "name = \"ironpost\"",
-        "version = \"0.3.0\"",
+        "version = \"0.4.0\"",
         "rust-version = \"1.91\"",
         "default-run = \"ironpost\"",
         "readme = \"README.md\"",
@@ -1247,19 +1246,19 @@ fn pc37_release_packaging_metadata_and_version_parity() {
     }
     let bind_cargo = read("bindings/Cargo.toml");
     assert!(bind_cargo.contains("name = \"ironpost-bindings\""));
-    assert!(bind_cargo.contains("version = \"0.3.0\""));
+    assert!(bind_cargo.contains("version = \"0.4.0\""));
     assert!(bind_cargo.contains("publish = false"));
     assert!(!root().join("bindings/pyproject.toml").exists());
     let pyproject = read("pyproject.toml");
     assert!(pyproject.contains("name = \"ironpost\""));
-    assert!(pyproject.contains("version = \"0.3.0\""));
+    assert!(pyproject.contains("version = \"0.4.0\""));
     assert!(pyproject.contains("readme = \"README.md\""));
     assert!(pyproject.contains("manifest-path = \"bindings/Cargo.toml\""));
     assert!(pyproject.contains("module-name = \"ironpost._ironpost\""));
     assert!(pyproject.contains("python-source = \"python\""));
     assert!(pyproject.contains("[project.urls]"));
     let init_py = read("python/ironpost/__init__.py");
-    assert!(init_py.contains("__version__ = \"0.3.0\""));
+    assert!(init_py.contains("__version__ = \"0.4.0\""));
     assert!(init_py.contains("\"__version__\""));
     assert!(root().join("python/ironpost/py.typed").is_file());
     assert!(root().join("python/ironpost/__init__.pyi").is_file());
@@ -1270,16 +1269,17 @@ fn pc37_release_packaging_metadata_and_version_parity() {
         .output()
         .unwrap();
     assert_eq!(ver_out.status.code(), Some(0));
-    assert_eq!(String::from_utf8_lossy(&ver_out.stdout), "ironpost 0.3.0\n");
+    assert_eq!(String::from_utf8_lossy(&ver_out.stdout), "ironpost 0.4.0\n");
 
     let changelog = read("CHANGELOG.md");
+    assert!(changelog.contains("## 0.4.0"));
     assert!(changelog.contains("## 0.3.0"));
     assert!(changelog.contains("## 0.2.1"));
     assert!(changelog.contains("## 0.2.0"));
     assert!(changelog.contains("## 0.1.0"));
     let security = read("SECURITY.md");
-    assert!(security.contains("0.3.x"));
-    assert!(security.contains("Versions prior to `0.3.0`"));
+    assert!(security.contains("0.4.x"));
+    assert!(security.contains("Versions prior to `0.4.0`"));
     assert!(
         security.contains("https://github.com/david-engelmann/ironpost/security/advisories/new")
     );
@@ -1442,8 +1442,8 @@ fn readme_status_names_the_highest_pc_obligation() {
             }
         }
     }
-    // Mechanical consequence of obligation PC-44 adding wasm32 library support and browser playground.
-    assert_eq!(highest, 44);
+    // Mechanical consequence of obligation PC-45 advancing ironpost to v0.4.0.
+    assert_eq!(highest, 45);
     let readme = read("README.md");
     assert!(status_section(&readme).contains(&format!("PC-{highest}")));
 }
@@ -1462,7 +1462,7 @@ fn pc40_workspace_scanner_isolation_and_single_binary_root() {
 
     let scan_cargo = read("crates/codepoint_scan/Cargo.toml");
     assert!(scan_cargo.contains("name = \"codepoint_scan\""));
-    assert!(scan_cargo.contains("version = \"0.3.0\""));
+    assert!(scan_cargo.contains("version = \"0.4.0\""));
     assert!(scan_cargo.contains("publish = false"));
     assert!(!root().join("src/bin/codepoint_scan.rs").exists());
     assert!(root().join("crates/codepoint_scan/src/main.rs").is_file());
@@ -1563,7 +1563,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     std::fs::create_dir_all(&mirror).unwrap();
 
     let fake_bin = stage_src.join("ironpost");
-    std::fs::write(&fake_bin, "#!/bin/sh\necho installed-ironpost-0.3.0\n").unwrap();
+    std::fs::write(&fake_bin, "#!/bin/sh\necho installed-ironpost-0.4.0\n").unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -1573,7 +1573,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     std::fs::write(stage_src.join("README.md"), "# ironpost\n").unwrap();
 
     let target = "x86_64-unknown-linux-gnu";
-    let archive_name = format!("ironpost-v0.3.0-{target}.tar.gz");
+    let archive_name = format!("ironpost-v0.4.0-{target}.tar.gz");
     let archive_path = mirror.join(&archive_name);
     let tar_status = Command::new("tar")
         .args(["-czf"])
@@ -1608,7 +1608,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "0.3.0",
+            "0.4.0",
             "--target",
             target,
             "--base-url",
@@ -1630,7 +1630,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     let ran = Command::new(&installed_exe).output().unwrap();
     assert_eq!(
         String::from_utf8_lossy(&ran.stdout),
-        "installed-ironpost-0.3.0\n"
+        "installed-ironpost-0.4.0\n"
     );
 
     // Tamper with one byte of the archive while keeping SHA256SUMS.txt unchanged:
@@ -1644,7 +1644,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "v0.3.0",
+            "v0.4.0",
             "--target",
             target,
             "--base-url",
@@ -1702,7 +1702,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .env_remove("CARGO_HOME")
         .args([
             "--version",
-            "v0.3.0",
+            "v0.4.0",
             "--target",
             target,
             "--base-url",
@@ -1754,7 +1754,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "v0.3.0",
+            "v0.4.0",
             "--target",
             target,
             "--base-url",
@@ -2009,4 +2009,36 @@ fn pc44_wasm_playground_and_docs_workflow() {
         docs_wf.contains("wasm-pack build playground --target web --out-dir target/pkg --no-opt")
     );
     assert!(docs_wf.contains("target/mdbook/playground"));
+}
+
+#[test]
+fn pc45_v040_version_parity_across_all_surfaces() {
+    for (rel, needle) in [
+        ("Cargo.toml", "version = \"0.4.0\""),
+        ("bindings/Cargo.toml", "version = \"0.4.0\""),
+        ("crates/codepoint_scan/Cargo.toml", "version = \"0.4.0\""),
+        ("playground/Cargo.toml", "version = \"0.4.0\""),
+        ("pyproject.toml", "version = \"0.4.0\""),
+        ("python/ironpost/__init__.py", "__version__ = \"0.4.0\""),
+        ("install.sh", "VERSION=\"v0.4.0\""),
+        ("install.ps1", "[string]$Version = \"v0.4.0\""),
+        ("packaging/homebrew/ironpost.rb", "version \"0.4.0\""),
+        (".claude-plugin/plugin.json", "\"version\": \"0.4.0\""),
+        (".codex-plugin/plugin.json", "\"version\": \"0.4.0\""),
+        (".cursor-plugin/plugin.json", "\"version\": \"0.4.0\""),
+        ("SECURITY.md", "0.4.x"),
+        ("CHANGELOG.md", "## 0.4.0 on 2026-12-09"),
+        (".github/ISSUE_TEMPLATE/bug_report.yml", "ironpost 0.4.0"),
+    ] {
+        assert!(read(rel).contains(needle), "{rel} missing {needle}");
+    }
+
+    let ci_wf = read(".github/workflows/ci.yml");
+    assert!(
+        ci_wf.contains("cargo check --locked -p ironpost --target wasm32-unknown-unknown --lib")
+    );
+    assert!(ci_wf.contains("cargo test --locked --manifest-path playground/Cargo.toml"));
+
+    let rel_wf = read(".github/workflows/release.yml");
+    assert!(rel_wf.contains("playground/Cargo.toml"));
 }
