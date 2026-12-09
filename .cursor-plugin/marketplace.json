@@ -1,0 +1,16 @@
+{
+  "name": "ironpost",
+  "owner": {
+    "name": "david-engelmann"
+  },
+  "metadata": {
+    "description": "The ironpost plugin, listed from the repository that builds it."
+  },
+  "plugins": [
+    {
+      "name": "ironpost",
+      "source": "./",
+      "description": "Local tool-call firewall that evaluates proposed shell, file, and network calls against deny-first policies, refers gray-zone calls to System One models, and logs every decision."
+    }
+  ]
+}

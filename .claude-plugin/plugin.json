@@ -1,0 +1,21 @@
+{
+  "name": "ironpost",
+  "version": "0.3.0",
+  "description": "Local tool-call firewall that evaluates proposed shell, file, and network calls against deny-first policies, refers gray-zone calls to System One models, and logs every decision.",
+  "author": {
+    "name": "david-engelmann",
+    "url": "https://github.com/david-engelmann"
+  },
+  "homepage": "https://david-engelmann.github.io/ironpost/",
+  "repository": "https://github.com/david-engelmann/ironpost",
+  "documentationUrl": "https://david-engelmann.github.io/ironpost/",
+  "license": "MIT",
+  "keywords": ["agents", "firewall", "policy", "security", "mcp"],
+  "icon": "./docs/media/icon.png",
+  "mcpServers": {
+    "ironpost": {
+      "command": "ironpost",
+      "args": ["mcp"]
+    }
+  }
+}
