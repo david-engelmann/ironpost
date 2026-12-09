@@ -31,8 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let policy_doc = strict_parse(&policy_raw)?;
     let policy = load_policy(&policy_doc)?;
 
-    let allow_raw =
-        r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":"/work/src/lib.rs"}"#;
+    let allow_raw = r#"{"format":"ironpost-call/1","kind":"file","operation":"read","path":"/work/src/lib.rs"}"#;
     let rewrite_raw = r#"{"format":"ironpost-call/1","kind":"file","operation":"write","path":"/work/out/report.txt"}"#;
     let path2_raw = r#"{"format":"ironpost-call/1","kind":"file","operation":"move","path":"/work/a","path2":"/var/../etc/hosts"}"#;
     let shell_deny_raw =
