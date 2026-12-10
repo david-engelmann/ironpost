@@ -6,7 +6,7 @@ Security fixes land on the `0.4.x` release line. Versions prior to `0.4.0` do no
 
 ## Security Model
 
-Ironpost evaluates structured tool-call records against a policy in the fixed evaluation order of `CONTRACT.md` and appends decisions to a local audit log under an exclusive file lock. The library executes zero tool calls, performs zero network access, and holds zero credentials. Malformed calls and policy errors fail closed before any rule or decision model referral is reached.
+Ironpost evaluates structured tool-call records against a policy in the fixed evaluation order of `CONTRACT.md` and appends decisions to a local audit log under an exclusive file lock. The library executes zero tool calls, performs zero network access, and holds zero credentials. Malformed calls and policy errors fail closed before any rule or decision model referral is reached. When configured with a remote judge subprocess transport, certificate validation and TLS transport guarantees come from the host transport command rather than inside this crate.
 
 ## Reporting a Vulnerability
 

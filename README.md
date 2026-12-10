@@ -92,10 +92,11 @@ Install the `ironpost` CLI from Crates.io, `cargo-binstall`, Homebrew, POSIX `in
 cargo install ironpost
 pip install ironpost
 cargo binstall ironpost
+brew install david-engelmann/tap/ironpost
 curl -fsSL https://raw.githubusercontent.com/david-engelmann/ironpost/v0.4.0/install.sh | sh
 ```
 
-On Windows PowerShell, `install.ps1` verifies the release archive against `SHA256SUMS.txt` before extracting `ironpost.exe`. On macOS or Linux Homebrew, use the formula under [packaging/homebrew/ironpost.rb](packaging/homebrew/ironpost.rb).
+On Windows PowerShell, `install.ps1` verifies the release archive against `SHA256SUMS.txt` before extracting `ironpost.exe`. The Homebrew tap formula template lives under [packaging/homebrew/ironpost.rb](packaging/homebrew/ironpost.rb).
 
 ```powershell
 irm https://raw.githubusercontent.com/david-engelmann/ironpost/v0.4.0/install.ps1 | iex

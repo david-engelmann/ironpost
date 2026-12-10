@@ -5,20 +5,22 @@ class Ironpost < Formula
   license "MIT"
 
   on_macos do
-    if Hardware::CPU.arm?
+    on_arm do
       url "https://github.com/david-engelmann/ironpost/releases/download/v0.4.0/ironpost-v0.4.0-aarch64-apple-darwin.tar.gz"
       sha256 "328d5b743fce9ed4bac967debf9b9564b8600670af90613143192e9a2261b162"
-    else
+    end
+    on_intel do
       url "https://github.com/david-engelmann/ironpost/releases/download/v0.4.0/ironpost-v0.4.0-x86_64-apple-darwin.tar.gz"
       sha256 "f3a427dd7255d6800d86d6833fe29294a407107b1b79366bd512b0b58c2b23e7"
     end
   end
 
   on_linux do
-    if Hardware::CPU.arm?
+    on_arm do
       url "https://github.com/david-engelmann/ironpost/releases/download/v0.4.0/ironpost-v0.4.0-aarch64-unknown-linux-gnu.tar.gz"
       sha256 "ccdeedea852e52d2708445f31a52883f778d0972ea74325a7179f42b2cb67fd2"
-    else
+    end
+    on_intel do
       url "https://github.com/david-engelmann/ironpost/releases/download/v0.4.0/ironpost-v0.4.0-x86_64-unknown-linux-gnu.tar.gz"
       sha256 "4fdb2bd5fcac5c4c39d77ee4653d8e3a7efba5658bce7b924ab6f30e28b79f56"
     end
