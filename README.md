@@ -338,7 +338,7 @@ ironpost check --policy judge-policy.json --log audit.jsonl --judge "python3 exa
 
 ![ironpost safety stack](docs/assets/safety-stack.svg)
 
-Ironpost is completely standalone and depends on zero sibling packages. In hosts that combine multiple tools, a harness can check `arvin` for the current run stage, pass each proposed tool call through `ironpost check`, redeem scoped short-lived credentials through `nightlatch` only after an `allow` decision, and execute approved commands inside a disposable `mayflybox` sandbox.
+Ironpost is completely standalone and depends on zero sibling packages. In hosts that combine multiple tools, a harness can check `arvin` for the current run stage, pass each proposed tool call through `ironpost check`, redeem scoped short-lived credentials through `nightlatch` only after an `allow` decision, and execute approved commands inside a disposable `mayflybox` sandbox. Follow [Four-Tool Suite Composition](https://david-engelmann.github.io/mayflybox/suite-composition.html) and run [`examples/suite-composition/run.py`](https://github.com/david-engelmann/mayflybox/blob/main/examples/suite-composition/run.py) to test the full four-tool loop end to end.
 
 ## Guides and examples
 
