@@ -1220,14 +1220,14 @@ fn checkout_steps_all_disable_credentials(workflow_text: &str) -> usize {
     count
 }
 
-// Mechanical consequence of obligation PC-45 advancing ironpost to version 0.4.0.
+// Mechanical consequence of v0.4.1 patch release parity (advancing ironpost to 0.4.1).
 #[test]
 fn pc37_release_packaging_metadata_and_version_parity() {
-    assert_eq!(env!("CARGO_PKG_VERSION"), "0.4.0");
+    assert_eq!(env!("CARGO_PKG_VERSION"), "0.4.1");
     let cargo_toml = read("Cargo.toml");
     for required in [
         "name = \"ironpost\"",
-        "version = \"0.4.0\"",
+        "version = \"0.4.1\"",
         "rust-version = \"1.91\"",
         "default-run = \"ironpost\"",
         "readme = \"README.md\"",
@@ -1246,19 +1246,19 @@ fn pc37_release_packaging_metadata_and_version_parity() {
     }
     let bind_cargo = read("bindings/Cargo.toml");
     assert!(bind_cargo.contains("name = \"ironpost-bindings\""));
-    assert!(bind_cargo.contains("version = \"0.4.0\""));
+    assert!(bind_cargo.contains("version = \"0.4.1\""));
     assert!(bind_cargo.contains("publish = false"));
     assert!(!root().join("bindings/pyproject.toml").exists());
     let pyproject = read("pyproject.toml");
     assert!(pyproject.contains("name = \"ironpost\""));
-    assert!(pyproject.contains("version = \"0.4.0\""));
+    assert!(pyproject.contains("version = \"0.4.1\""));
     assert!(pyproject.contains("readme = \"README.md\""));
     assert!(pyproject.contains("manifest-path = \"bindings/Cargo.toml\""));
     assert!(pyproject.contains("module-name = \"ironpost._ironpost\""));
     assert!(pyproject.contains("python-source = \"python\""));
     assert!(pyproject.contains("[project.urls]"));
     let init_py = read("python/ironpost/__init__.py");
-    assert!(init_py.contains("__version__ = \"0.4.0\""));
+    assert!(init_py.contains("__version__ = \"0.4.1\""));
     assert!(init_py.contains("\"__version__\""));
     assert!(root().join("python/ironpost/py.typed").is_file());
     assert!(root().join("python/ironpost/__init__.pyi").is_file());
@@ -1269,9 +1269,10 @@ fn pc37_release_packaging_metadata_and_version_parity() {
         .output()
         .unwrap();
     assert_eq!(ver_out.status.code(), Some(0));
-    assert_eq!(String::from_utf8_lossy(&ver_out.stdout), "ironpost 0.4.0\n");
+    assert_eq!(String::from_utf8_lossy(&ver_out.stdout), "ironpost 0.4.1\n");
 
     let changelog = read("CHANGELOG.md");
+    assert!(changelog.contains("## 0.4.1"));
     assert!(changelog.contains("## 0.4.0"));
     assert!(changelog.contains("## 0.3.0"));
     assert!(changelog.contains("## 0.2.1"));
@@ -1279,7 +1280,7 @@ fn pc37_release_packaging_metadata_and_version_parity() {
     assert!(changelog.contains("## 0.1.0"));
     let security = read("SECURITY.md");
     assert!(security.contains("0.4.x"));
-    assert!(security.contains("Versions prior to `0.4.0`"));
+    assert!(security.contains("Versions prior to `0.4.1`"));
     assert!(
         security.contains("https://github.com/david-engelmann/ironpost/security/advisories/new")
     );
@@ -1462,7 +1463,8 @@ fn pc40_workspace_scanner_isolation_and_single_binary_root() {
 
     let scan_cargo = read("crates/codepoint_scan/Cargo.toml");
     assert!(scan_cargo.contains("name = \"codepoint_scan\""));
-    assert!(scan_cargo.contains("version = \"0.4.0\""));
+    // Mechanical consequence of v0.4.1 patch release parity.
+    assert!(scan_cargo.contains("version = \"0.4.1\""));
     assert!(scan_cargo.contains("publish = false"));
     assert!(!root().join("src/bin/codepoint_scan.rs").exists());
     assert!(root().join("crates/codepoint_scan/src/main.rs").is_file());
@@ -1563,7 +1565,8 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     std::fs::create_dir_all(&mirror).unwrap();
 
     let fake_bin = stage_src.join("ironpost");
-    std::fs::write(&fake_bin, "#!/bin/sh\necho installed-ironpost-0.4.0\n").unwrap();
+    // Mechanical consequence of v0.4.1 patch release parity.
+    std::fs::write(&fake_bin, "#!/bin/sh\necho installed-ironpost-0.4.1\n").unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -1573,7 +1576,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     std::fs::write(stage_src.join("README.md"), "# ironpost\n").unwrap();
 
     let target = "x86_64-unknown-linux-gnu";
-    let archive_name = format!("ironpost-v0.4.0-{target}.tar.gz");
+    let archive_name = format!("ironpost-v0.4.1-{target}.tar.gz");
     let archive_path = mirror.join(&archive_name);
     let tar_status = Command::new("tar")
         .args(["-czf"])
@@ -1608,7 +1611,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "0.4.0",
+            "0.4.1",
             "--target",
             target,
             "--base-url",
@@ -1630,7 +1633,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
     let ran = Command::new(&installed_exe).output().unwrap();
     assert_eq!(
         String::from_utf8_lossy(&ran.stdout),
-        "installed-ironpost-0.4.0\n"
+        "installed-ironpost-0.4.1\n"
     );
 
     // Tamper with one byte of the archive while keeping SHA256SUMS.txt unchanged:
@@ -1644,7 +1647,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "v0.4.0",
+            "v0.4.1",
             "--target",
             target,
             "--base-url",
@@ -1702,7 +1705,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .env_remove("CARGO_HOME")
         .args([
             "--version",
-            "v0.4.0",
+            "v0.4.1",
             "--target",
             target,
             "--base-url",
@@ -1754,7 +1757,7 @@ fn pc40_install_sh_verifies_sha256_and_refuses_tampered_archives() {
         .arg(&script)
         .args([
             "--version",
-            "v0.4.0",
+            "v0.4.1",
             "--target",
             target,
             "--base-url",
@@ -1934,14 +1937,14 @@ fn pc41_homebrew_formula_renderer_install_ps1_and_bench() {
     .enumerate()
     {
         let digest = format!("{:064x}", idx + 1);
-        contents.push_str(&format!("{digest}  ironpost-v0.4.0-{target}.tar.gz\r\n"));
+        contents.push_str(&format!("{digest}  ironpost-v0.4.1-{target}.tar.gz\r\n"));
     }
     std::fs::write(&sums, contents).unwrap();
 
     let script = root().join("packaging/homebrew/render-formula.sh");
     let out = Command::new("bash")
         .arg(&script)
-        .args(["v0.4.0", &sums.display().to_string()])
+        .args(["v0.4.1", &sums.display().to_string()])
         .output()
         .unwrap();
     assert!(
@@ -1951,9 +1954,9 @@ fn pc41_homebrew_formula_renderer_install_ps1_and_bench() {
     );
     let formula = String::from_utf8_lossy(&out.stdout);
     assert!(formula.contains("class Ironpost < Formula"));
-    assert!(formula.contains("version \"0.4.0\""));
-    assert!(formula.contains("ironpost-v0.4.0-aarch64-apple-darwin.tar.gz"));
-    assert!(formula.contains("ironpost-v0.4.0-x86_64-apple-darwin.tar.gz"));
+    assert!(formula.contains("version \"0.4.1\""));
+    assert!(formula.contains("ironpost-v0.4.1-aarch64-apple-darwin.tar.gz"));
+    assert!(formula.contains("ironpost-v0.4.1-x86_64-apple-darwin.tar.gz"));
     assert!(formula.contains(&format!("{:064x}", 1)));
     assert!(formula.contains(&format!("{:064x}", 4)));
 
@@ -1962,7 +1965,7 @@ fn pc41_homebrew_formula_renderer_install_ps1_and_bench() {
     std::fs::write(&broken_sums, "abc  unrelated.tar.gz\n").unwrap();
     let bad = Command::new("bash")
         .arg(&script)
-        .args(["v0.4.0", &broken_sums.display().to_string()])
+        .args(["v0.4.1", &broken_sums.display().to_string()])
         .output()
         .unwrap();
     assert!(!bad.status.success());
@@ -2011,24 +2014,25 @@ fn pc44_wasm_playground_and_docs_workflow() {
     assert!(docs_wf.contains("target/mdbook/playground"));
 }
 
+// Mechanical consequence of v0.4.1 patch release parity across ironpost surfaces.
 #[test]
 fn pc45_v040_version_parity_across_all_surfaces() {
     for (rel, needle) in [
-        ("Cargo.toml", "version = \"0.4.0\""),
-        ("bindings/Cargo.toml", "version = \"0.4.0\""),
-        ("crates/codepoint_scan/Cargo.toml", "version = \"0.4.0\""),
-        ("playground/Cargo.toml", "version = \"0.4.0\""),
-        ("pyproject.toml", "version = \"0.4.0\""),
-        ("python/ironpost/__init__.py", "__version__ = \"0.4.0\""),
-        ("install.sh", "VERSION=\"v0.4.0\""),
-        ("install.ps1", "[string]$Version = \"v0.4.0\""),
-        ("packaging/homebrew/ironpost.rb", "version \"0.4.0\""),
-        (".claude-plugin/plugin.json", "\"version\": \"0.4.0\""),
-        (".codex-plugin/plugin.json", "\"version\": \"0.4.0\""),
-        (".cursor-plugin/plugin.json", "\"version\": \"0.4.0\""),
+        ("Cargo.toml", "version = \"0.4.1\""),
+        ("bindings/Cargo.toml", "version = \"0.4.1\""),
+        ("crates/codepoint_scan/Cargo.toml", "version = \"0.4.1\""),
+        ("playground/Cargo.toml", "version = \"0.4.1\""),
+        ("pyproject.toml", "version = \"0.4.1\""),
+        ("python/ironpost/__init__.py", "__version__ = \"0.4.1\""),
+        ("install.sh", "VERSION=\"v0.4.1\""),
+        ("install.ps1", "[string]$Version = \"v0.4.1\""),
+        ("packaging/homebrew/ironpost.rb", "version \"0.4.1\""),
+        (".claude-plugin/plugin.json", "\"version\": \"0.4.1\""),
+        (".codex-plugin/plugin.json", "\"version\": \"0.4.1\""),
+        (".cursor-plugin/plugin.json", "\"version\": \"0.4.1\""),
         ("SECURITY.md", "0.4.x"),
-        ("CHANGELOG.md", "## 0.4.0 on 2026-12-09"),
-        (".github/ISSUE_TEMPLATE/bug_report.yml", "ironpost 0.4.0"),
+        ("CHANGELOG.md", "## 0.4.1 on 2026-12-10"),
+        (".github/ISSUE_TEMPLATE/bug_report.yml", "ironpost 0.4.1"),
     ] {
         assert!(read(rel).contains(needle), "{rel} missing {needle}");
     }

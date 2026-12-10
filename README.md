@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/ironpost-lockup-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/media/ironpost-lockup-light.svg">
-  <img alt="ironpost v0.4.0 lockup" src="docs/media/ironpost-lockup-dark.svg" width="100%">
+  <img alt="ironpost v0.4.1 lockup" src="docs/media/ironpost-lockup-dark.svg" width="100%">
 </picture>
 
 # ironpost
@@ -12,7 +12,7 @@ A local tool-call firewall that sits between an agent and your machine, allowing
 
 Ironpost is one local binary backed by a Rust library, a thin Python binding over the same library, a local stdio MCP server, and a zero-server WebAssembly browser playground. A harness or a person hands it a policy and one structured call record. It answers with one decision record, appends that record to an audit log, and executes nothing itself. Wire format tags (`ironpost-policy/1`, `ironpost-call/1`, `ironpost-decision/1`, `ironpost-decision/2`, and `ironpost-audit/1`) remain permanent protocol identifiers across versions.
 
-[![CI](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml) [![Crates.io](https://img.shields.io/crates/v/ironpost.svg)](https://crates.io/crates/ironpost) [![PyPI](https://img.shields.io/pypi/v/ironpost.svg)](https://pypi.org/project/ironpost/) [![Docs.rs](https://docs.rs/ironpost/badge.svg)](https://docs.rs/ironpost) [![Handbook](https://img.shields.io/badge/handbook-mdBook-38bdf8.svg)](https://david-engelmann.github.io/ironpost/) [![WASM Playground](https://img.shields.io/badge/playground-WASM-2dd4bf.svg)](https://david-engelmann.github.io/ironpost/playground/) [![Release v0.4.0](https://img.shields.io/github/v/release/david-engelmann/ironpost)](https://github.com/david-engelmann/ironpost/releases/tag/v0.4.0) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/ci.yml) [![Portability](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml/badge.svg)](https://github.com/david-engelmann/ironpost/actions/workflows/portability.yml) [![Crates.io](https://img.shields.io/crates/v/ironpost.svg)](https://crates.io/crates/ironpost) [![PyPI](https://img.shields.io/pypi/v/ironpost.svg)](https://pypi.org/project/ironpost/) [![Docs.rs](https://docs.rs/ironpost/badge.svg)](https://docs.rs/ironpost) [![Handbook](https://img.shields.io/badge/handbook-mdBook-38bdf8.svg)](https://david-engelmann.github.io/ironpost/) [![WASM Playground](https://img.shields.io/badge/playground-WASM-2dd4bf.svg)](https://david-engelmann.github.io/ironpost/playground/) [![Release v0.4.1](https://img.shields.io/github/v/release/david-engelmann/ironpost)](https://github.com/david-engelmann/ironpost/releases/tag/v0.4.1) [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-orange.svg)](Cargo.toml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Install](#install) | [Quickstart](#quickstart) | [Playground](https://david-engelmann.github.io/ironpost/playground/) | [Architecture](#architecture) | [Usage](#usage) | [Guides and examples](#guides-and-examples) | [Operator Guide](docs/GUIDE.md) | [Contributing](CONTRIBUTING.md) | [Contract](CONTRACT.md)
 
@@ -86,20 +86,20 @@ Ironpost depends on none of these. The [Optional composition](#optional-composit
 
 ## Install
 
-Install the `ironpost` CLI from Crates.io, `cargo-binstall`, Homebrew, POSIX `install.sh`, or Windows `install.ps1`, install the Python binding from PyPI with `pip`, or download prebuilt Linux, macOS (`aarch64` and `x86_64`), and Windows archives or `cp39-abi3` wheels from [the v0.4.0 GitHub Release](https://github.com/david-engelmann/ironpost/releases/tag/v0.4.0).
+Install the `ironpost` CLI from Crates.io, `cargo-binstall`, Homebrew, POSIX `install.sh`, or Windows `install.ps1`, install the Python binding from PyPI with `pip`, or download prebuilt Linux, macOS (`aarch64` and `x86_64`), and Windows archives or `cp39-abi3` wheels from [the v0.4.1 GitHub Release](https://github.com/david-engelmann/ironpost/releases/tag/v0.4.1).
 
 ```sh
 cargo install ironpost
 pip install ironpost
 cargo binstall ironpost
 brew install david-engelmann/tap/ironpost
-curl -fsSL https://raw.githubusercontent.com/david-engelmann/ironpost/v0.4.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/ironpost/v0.4.1/install.sh | sh
 ```
 
 On Windows PowerShell, `install.ps1` verifies the release archive against `SHA256SUMS.txt` before extracting `ironpost.exe`. The Homebrew tap formula template lives under [packaging/homebrew/ironpost.rb](packaging/homebrew/ironpost.rb).
 
 ```powershell
-irm https://raw.githubusercontent.com/david-engelmann/ironpost/v0.4.0/install.ps1 | iex
+irm https://raw.githubusercontent.com/david-engelmann/ironpost/v0.4.1/install.ps1 | iex
 ```
 
 From a local checkout, install the binary and generate shell completions (`bash`, `zsh`, `fish`, or `powershell`).

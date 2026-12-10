@@ -1,6 +1,6 @@
 # Ironpost Operator Handbook
 
-Ironpost (`v0.4.0`) is a deterministic local tool-call firewall for autonomous agents, shipped as a Rust library, a single-binary CLI, an `abi3` Python binding, a local stdio MCP server, and a live zero-server WebAssembly playground.
+Ironpost (`v0.4.1`) is a deterministic local tool-call firewall for autonomous agents, shipped as a Rust library, a single-binary CLI, an `abi3` Python binding, a local stdio MCP server, and a live zero-server WebAssembly playground.
 
 A harness hands `ironpost` an `ironpost-policy/1` policy and one structured `ironpost-call/1` call record (`shell`, `file`, or `network`). Ironpost evaluates the call in a fixed five-stage order where `deny` rules always preempt `allow`, `rewrite`, and `judge`, appends the resulting `ironpost-decision/1` or `ironpost-decision/2` record to a locked JSON Lines audit log, and executes nothing itself.
 
@@ -10,7 +10,7 @@ A harness hands `ironpost` an `ironpost-policy/1` policy and one structured `iro
 cargo install ironpost
 pip install ironpost
 cargo binstall ironpost
-curl -fsSL https://raw.githubusercontent.com/david-engelmann/ironpost/v0.4.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/david-engelmann/ironpost/v0.4.1/install.sh | sh
 ```
 
 ## Quick links
