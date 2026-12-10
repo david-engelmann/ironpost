@@ -19,7 +19,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "codepoint_scan"
-version = "0.4.0"
+version = "0.4.1"
 
 [[package]]
 name = "cpufeatures"
@@ -78,7 +78,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "ironpost"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "fs2",
  "sha2",
@@ -86,7 +86,7 @@ dependencies = [
 
 [[package]]
 name = "ironpost-bindings"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "ironpost",
  "pyo3",

@@ -2,6 +2,11 @@
 
 All notable changes to ironpost are recorded in this file.
 
+## 0.4.1 on 2026-12-10
+
+- Published the Homebrew formula tap under `david-engelmann/homebrew-tap` and wired `.github/workflows/homebrew-tap.yml` to update `Formula/ironpost.rb` automatically on release publication.
+- Switched Linux release binaries to `cargo-zigbuild` targeting GNU libc `2.28` (`debian:12`, `rockylinux:9`, `amazonlinux:2023`, and `ubuntu:22.04`), added `SHA256SUMS.txt` hashing for Python wheels and sdist alongside binary archives, and added OpenGraph social metadata to the operator handbook plus the TLS transport note in `SECURITY.md`.
+
 ## 0.4.0 on 2026-12-09
 
 - Hardened supply-chain hygiene with `deny.toml`, Dependabot, `CODE_OF_CONDUCT.md`, Node-24 SHA-pinned workflows across all four GitHub Actions definitions, dual-architecture macOS release builds with provenance attestations, SHA-256 verifying `install.ps1` and Homebrew formula tooling, and deterministic benchmarks under `examples/bench.rs` (`PC-41`).

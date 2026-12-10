@@ -57,7 +57,7 @@
   <text class="t-muted" x="84" y="120" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="16" font-weight="600" fill="#94a3b8">github.com/david-engelmann/ironpost</text>
   <text class="t-title" x="84" y="226" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="68" font-weight="800" fill="#f8fafc" letter-spacing="-1.5">ironpost</text>
   <rect class="b-blue" x="392" y="182" width="96" height="36" rx="18" fill="#0d2538" stroke="#38bdf8" stroke-width="1.5"/>
-  <text class="t-blue" x="440" y="206" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="17" font-weight="700" fill="#7dd3fc">v0.4.0</text>
+  <text class="t-blue" x="440" y="206" text-anchor="middle" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace' font-size="17" font-weight="700" fill="#7dd3fc">v0.4.1</text>
 
   <text class="t-head" x="84" y="314" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="32" font-weight="700" fill="#e2e8f0">Local tool-call firewall for shell, file, and network calls</text>
   <text class="t-muted" x="84" y="368" font-family='ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' font-size="21" fill="#94a3b8">Deny-first evaluation, path2 move guards, System One referrals, and risk-ranked JSONL audit.</text>

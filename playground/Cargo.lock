@@ -74,7 +74,7 @@ dependencies = [
 
 [[package]]
 name = "ironpost"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "fs2",
  "sha2",
@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "ironpost-playground"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "ironpost",
  "wasm-bindgen",

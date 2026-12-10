@@ -1007,8 +1007,8 @@ def test_pc37_version_and_pep561_type_stubs(tmp_path):
     import sys
     import zipfile
 
-    # Mechanical consequence of obligation PC-45 advancing package version to 0.4.0.
-    assert ironpost.__version__ == "0.4.0"
+    # Mechanical consequence of v0.4.1 patch release parity.
+    assert ironpost.__version__ == "0.4.1"
     assert "__version__" in ironpost.__all__
     pkg_dir = Path(ironpost.__file__).resolve().parent
     assert (pkg_dir / "py.typed").is_file()
@@ -1034,8 +1034,8 @@ def test_pc37_version_and_pep561_type_stubs(tmp_path):
         cwd=str(repo_root),
         check=True,
     )
-    # Mechanical consequence of obligation PC-45 advancing wheel version to 0.4.0.
-    wheels = list(wheel_dir.glob("ironpost-0.4.0-*.whl"))
+    # Mechanical consequence of v0.4.1 patch release parity.
+    wheels = list(wheel_dir.glob("ironpost-0.4.1-*.whl"))
     assert len(wheels) == 1, wheels
     with zipfile.ZipFile(wheels[0]) as zf:
         names = set(zf.namelist())

@@ -17,4 +17,4 @@ Every `ironpost` subcommand prints structured output and follows strict exit sta
 
 ## Top-level version flags
 
-Running `ironpost -V` or `ironpost --version` with no extra arguments prints `ironpost 0.4.0` on standard output and exits `0`.
+Running `ironpost -V` or `ironpost --version` with no extra arguments prints `ironpost 0.4.1` on standard output and exits `0`.

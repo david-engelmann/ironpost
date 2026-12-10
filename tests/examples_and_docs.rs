@@ -456,12 +456,12 @@ fn readme_install_avoids_third_party_bare_names_and_links_guides() {
     assert_clean_prose(&readme_path, &readme);
     assert_sanitized(&readme_path, &readme);
 
-    // Mechanical consequence of obligation PC-45 advancing ironpost to v0.4.0.
+    // Mechanical consequence of v0.4.1 patch release parity.
     for required in [
         "cargo install ironpost",
         "pip install ironpost",
         "cargo binstall ironpost",
-        "https://github.com/david-engelmann/ironpost/releases/tag/v0.4.0",
+        "https://github.com/david-engelmann/ironpost/releases/tag/v0.4.1",
         "install.sh",
         "cargo install --path .",
         "[docs/GUIDE.md](docs/GUIDE.md)",
@@ -568,9 +568,9 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
             "{rel} missing light theme rule"
         );
     }
-    // Mechanical consequence of obligation PC-45 advancing ironpost to v0.4.0.
+    // Mechanical consequence of v0.4.1 patch release parity.
     let hero_svg = std::fs::read_to_string(repo_root().join("docs/assets/hero.svg")).unwrap();
-    assert!(hero_svg.contains(">v0.4.0</text>") && hero_svg.contains("ironpost"));
+    assert!(hero_svg.contains(">v0.4.1</text>") && hero_svg.contains("ironpost"));
     let reject_notsvg = Command::new(find_python())
         .args([
             "-c",
@@ -907,7 +907,8 @@ fn visual_assets_contributing_issue_forms_and_bindings_doc_satisfy_pc39() {
                 "name: Bug report",
                 "SECURITY.md",
                 "ironpost --version",
-                "placeholder: \"ironpost 0.4.0\"",
+                // Mechanical consequence of v0.4.1 patch release parity.
+                "placeholder: \"ironpost 0.4.1\"",
             ][..],
         ),
         (
