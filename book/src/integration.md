@@ -28,4 +28,4 @@ else:
     raise PermissionError(f"blocked by ironpost ({decision['decision']})")
 ```
 
-When composed with `arvin`, `nightlatch`, and `mayflybox`, check `arvin` for the run stage first, gate each call with `ironpost`, redeem scoped secrets via `nightlatch` only after `allow` or `rewrite`, and execute inside `mayflybox`.
+When composed with `arvin`, `nightlatch`, and `mayflybox`, check `arvin` for the run stage first, gate each call with `ironpost`, redeem scoped secrets via `nightlatch` only after `allow` or `rewrite`, and execute inside `mayflybox`. See [Four-Tool Suite Composition](https://david-engelmann.github.io/mayflybox/suite-composition.html) and [`examples/suite-composition/run.py`](https://github.com/david-engelmann/mayflybox/blob/main/examples/suite-composition/run.py) for the complete runnable Ubuntu 24.04 walkthrough.
